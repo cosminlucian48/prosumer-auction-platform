@@ -1,11 +1,11 @@
-namespace ProsumerAuctionPlatform.Services.Settlement
+namespace ProsumerAuctionPlatform.Agents.Prosumer.Settlement
 {
     /// <summary>
     /// A single step in the energy settlement chain.
     /// Each channel is given the opportunity to absorb pending surplus or deficit energy.
     /// Unresolved energy passes to the next channel in the list.
     /// </summary>
-    internal interface ISettlementChannel
+    public interface ISettlementChannel
     {
         string Name { get; }
 

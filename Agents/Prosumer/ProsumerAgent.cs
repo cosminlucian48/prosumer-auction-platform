@@ -1,7 +1,8 @@
 using ActressMas;
 using ProsumerAuctionPlatform.Constants;
 using ProsumerAuctionPlatform.Models;
-using ProsumerAuctionPlatform.Services.Settlement;
+using ProsumerAuctionPlatform.Agents.Prosumer.Policy;
+using ProsumerAuctionPlatform.Agents.Prosumer.Settlement;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,7 @@ using Serilog;
 
 namespace ProsumerAuctionPlatform.Agents.Prosumer
 {
-    internal class ProsumerAgent : Agent, IProsumerSettlementContext
+    internal sealed class ProsumerAgent : Agent, IProsumerSettlementContext
     {
         public int ProsumerId { get; private set; } = 0;
         private double _currentLoadEnergyTotal;
@@ -19,19 +20,24 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
         private double _pendingSurplusEnergy;
         private double _pendingDeficitEnergy;
 
+        private const double GridSellPriceMultiplier = 2.0;
         private double _currentGridBuyPrice;
         private double _currentGridSellPrice;
 
         // Settlement channel chain.
         private readonly BatterySettlementChannel _batteryChannel;
         private readonly GridSettlementChannel _gridChannel;
-        private readonly List<ISettlementChannel> _surplusChain;
-        private readonly List<ISettlementChannel> _deficitChain;
+        private readonly Dictionary<string, ISettlementChannel> _channelRegistry;
+
+        // Policy
+        private readonly IPolicyDecisionService _policyService;
 
         private double _currentBill = 0.0;
 
-        private bool _flagMessageFromLoadAgent = false;
-        private bool _flagMessageFromGeneratorAgent = false;
+        private bool _hasLoadReading;
+        private bool _hasGenerationReading;
+
+        private DateTime _simulationTime = DateTime.MinValue;
 
         private readonly Dictionary<string, bool> _prosumerSetupReadiness = new Dictionary<string, bool>();
         private readonly Dictionary<string, string> _roleRegistry = new Dictionary<string, string>();
@@ -47,18 +53,14 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             _capabilities = capabilities;
             _batteryChannel = new BatterySettlementChannel(this);
             _gridChannel = new GridSettlementChannel(this);
-            _surplusChain = new List<ISettlementChannel>
+            _channelRegistry = new Dictionary<string, ISettlementChannel>
             {
-                _batteryChannel,
-                // new AuctionSettlementChannel(),  // TODO: insert at position 0 when auction is active
-                _gridChannel,
+                [AgentRoles.Battery] = _batteryChannel,
+                [AgentRoles.Grid]    = _gridChannel,
+                // [AgentRoles.Auction] = new AuctionSettlementChannel(this),  // TODO: activate for EPIC-04
+                // [AgentRoles.Vpp]     = new VppSettlementChannel(this),      // TODO: activate for EPIC-05
             };
-            _deficitChain = new List<ISettlementChannel>
-            {
-                _batteryChannel,
-                // new AuctionSettlementChannel(),  // TODO: insert at position 0 when auction is active
-                _gridChannel,
-            };
+            _policyService = new DeterministicPolicyDecisionService();
         }
 
         // --- IProsumerSettlementContext ---
@@ -124,6 +126,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
                 switch (action)
                 {
                     case MessageTypes.Lifecycle.Tick:
+                        HandleTick(parameters);
                         break;
                     case MessageTypes.Lifecycle.ComponentReady:
                         HandleDependencyReady(message.Sender, parameters);
@@ -208,15 +211,8 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             if (double.TryParse(newLoadValue, out double loadValue))
             {
                 this._currentLoadEnergyTotal += loadValue;
-
-                if (!_capabilities.HasGenerator)
-                {
-                    HandleReadingsReady();
-                    return;
-                }
-
-                this._flagMessageFromLoadAgent = !this._flagMessageFromLoadAgent;
-                if (this._flagMessageFromLoadAgent == this._flagMessageFromGeneratorAgent)
+                _hasLoadReading = true;
+                if (!_capabilities.HasGenerator || _hasGenerationReading)
                 {
                     HandleReadingsReady();
                 }
@@ -231,15 +227,8 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             if (double.TryParse(newGenerationValue, out double generationValue))
             {
                 this._currentGeneratedEnergyTotal += generationValue;
-
-                if (!_capabilities.HasLoad)
-                {
-                    HandleReadingsReady();
-                    return;
-                }
-
-                this._flagMessageFromGeneratorAgent = !this._flagMessageFromGeneratorAgent;
-                if (this._flagMessageFromGeneratorAgent == this._flagMessageFromLoadAgent)
+                _hasGenerationReading = true;
+                if (!_capabilities.HasLoad || _hasLoadReading)
                 {
                     HandleReadingsReady();
                 }
@@ -270,16 +259,12 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             {
                 double excessEnergy = this._currentGeneratedEnergyTotal - this._currentLoadEnergyTotal;
                 _pendingSurplusEnergy += excessEnergy;
-
-                // Auction path: insert AuctionSettlementChannel at position 0 of _surplusChain.
                 RunSurplusChain(_pendingSurplusEnergy);
             }
             else if (this._currentGeneratedEnergyTotal < this._currentLoadEnergyTotal)
             {
                 double energyDeficit = this._currentLoadEnergyTotal - this._currentGeneratedEnergyTotal;
                 _pendingDeficitEnergy += energyDeficit;
-
-                // Auction path: insert AuctionSettlementChannel at position 0 of _deficitChain.
                 RunDeficitChain(_pendingDeficitEnergy);
             }
 
@@ -290,7 +275,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
         {
             if (double.TryParse(energyTriedToStore, out double energyStored))
             {
-                _currentBatteryStorageCapacity += energyStored;
+                // SOC is maintained by the battery agent and delivered via battery_soc messages.
                 _pendingSurplusEnergy = Math.Max(0, _pendingSurplusEnergy - energyStored);
                 _batteryChannel.OnSurplusConfirmed(energyStored);
             }
@@ -313,7 +298,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
                 return;
             }
 
-            _currentBatteryStorageCapacity = Math.Max(0, _currentBatteryStorageCapacity - consumedEnergy);
+            // SOC is maintained by the battery agent and delivered via battery_soc messages.
             _pendingDeficitEnergy = Math.Max(0, _pendingDeficitEnergy - consumedEnergy);
             _batteryChannel.OnDeficitConfirmed(consumedEnergy);
 
@@ -326,6 +311,8 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
                 _batteryChannel.ClearOutstandingDeficit();
             }
 
+            // Re-evaluate policy with current state before continuing the chain (context may
+            // have changed since NetEnergyReady — important for future AI policy modes).
             RunDeficitChain(_pendingDeficitEnergy);
         }
 
@@ -335,11 +322,13 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             {
                 if (overflowEnergy > 0)
                 {
-                    _gridChannel.TrySettleSurplus(overflowEnergy);
-                    _pendingSurplusEnergy = Math.Max(0, _pendingSurplusEnergy - overflowEnergy);
                     _batteryChannel.OnSurplusOverflow(overflowEnergy);
+                    _pendingSurplusEnergy = Math.Max(0, _pendingSurplusEnergy - overflowEnergy);
+                    _gridChannel.TrySettleSurplus(overflowEnergy);
                 }
 
+                // Re-evaluate policy with current state before continuing the chain (context may
+                // have changed since NetEnergyReady — important for future AI policy modes).
                 RunSurplusChain(_pendingSurplusEnergy);
             }
             else
@@ -353,7 +342,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             if (double.TryParse(gridEnergyPrice, out double price))
             {
                 this._currentGridBuyPrice = price;
-                this._currentGridSellPrice = this._currentGridBuyPrice * 2;
+                this._currentGridSellPrice = this._currentGridBuyPrice * GridSellPriceMultiplier;
             }
             else
             {
@@ -361,18 +350,46 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             }
         }
 
+        private void HandleTick(string parameters)
+        {
+            if (Utils.TryParseTickMessage(parameters, out _, out DateTime simulationTime))
+                _simulationTime = simulationTime;
+        }
+
+        private DecisionContext BuildDecisionContext() => new DecisionContext
+        {
+            ProsumerId           = ProsumerId,
+            HasBattery           = _capabilities.HasBattery,
+            HasGenerator         = _capabilities.HasGenerator,
+            HasLoad              = _capabilities.HasLoad,
+            PendingSurplusEnergy = _pendingSurplusEnergy,
+            PendingDeficitEnergy = _pendingDeficitEnergy,
+            BatterySOC           = _currentBatteryStorageCapacity,
+            GridBuyPrice         = _currentGridBuyPrice,
+            GridSellPrice        = _currentGridSellPrice,
+            SimulationTime       = _simulationTime,
+        };
+
         private void ResetEnergyWindow()
         {
             this._currentGeneratedEnergyTotal = 0.0;
             this._currentLoadEnergyTotal = 0.0;
+            _hasLoadReading = false;
+            _hasGenerationReading = false;
         }
 
         private void RunSurplusChain(double amount)
         {
+            var decision = _policyService.Decide(BuildDecisionContext());
             double remaining = amount;
-            foreach (var channel in _surplusChain)
+            foreach (var role in decision.SurplusChannelOrder)
             {
                 if (remaining <= double.Epsilon) break;
+                if (!_channelRegistry.TryGetValue(role, out var channel))
+                {
+                    Serilog.Log.Warning("Settlement channel not found for role {Role} — skipping", role);
+                    continue;
+                }
                 if (!channel.IsAvailable) continue;
                 if (channel.HasPendingSurplusRequest) break; // async in-flight — wait for confirmation
                 double dispatched = channel.TrySettleSurplus(remaining);
@@ -382,10 +399,16 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
 
         private void RunDeficitChain(double amount)
         {
+            var decision = _policyService.Decide(BuildDecisionContext());
             double remaining = amount;
-            foreach (var channel in _deficitChain)
+            foreach (var role in decision.DeficitChannelOrder)
             {
                 if (remaining <= double.Epsilon) break;
+                if (!_channelRegistry.TryGetValue(role, out var channel))
+                {
+                    Serilog.Log.Warning("Settlement channel not found for role {Role} — skipping", role);
+                    continue;
+                }
                 if (!channel.IsAvailable) continue;
                 if (channel.HasPendingDeficitRequest) break; // async in-flight — wait for confirmation
                 double dispatched = channel.TrySettleDeficit(remaining);
@@ -395,10 +418,11 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
 
         private void LogProsumerState(string phase, string action, string parameters)
         {
+            var (batteryStore, batteryConsume) = _batteryChannel.LogSnapshot();
             MasLog.InfoDebug(
                 this,
                 "debug",
-                $"{phase} {action} {parameters}: load {_currentLoadEnergyTotal}; generation {_currentGeneratedEnergyTotal}; battery_soc {_currentBatteryStorageCapacity}; pending surplus {_pendingSurplusEnergy}; pending deficit {_pendingDeficitEnergy}; outstanding store {_batteryChannel.OutstandingStoreRequest}; outstanding consume {_batteryChannel.OutstandingConsumeRequest}; bill {_currentBill}");
+                $"{phase} {action} {parameters}: load {_currentLoadEnergyTotal}; generation {_currentGeneratedEnergyTotal}; battery_soc {_currentBatteryStorageCapacity}; pending surplus {_pendingSurplusEnergy}; pending deficit {_pendingDeficitEnergy}; outstanding store {batteryStore}; outstanding consume {batteryConsume}; bill {_currentBill}");
         }
     }
 }

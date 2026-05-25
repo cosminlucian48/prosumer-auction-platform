@@ -3,16 +3,13 @@ using ProsumerAuctionPlatform.Constants;
 
 namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
 {
-    internal class ProsumerBatteryAgent : Agent
+    internal sealed class ProsumerBatteryAgent : Agent
     {
         private readonly string _myProsumerName;
         private double _currentCapacity; // storage value as WH.   1kwh of generated energy = 1 000 wh
         private readonly double _maximumCapacity;
-        // TODO(battery-model): Apply charging efficiency losses when storing energy.
         private readonly double _chargingEfficiency;
-        // TODO(battery-model): Apply discharging efficiency losses when consuming energy.
         private readonly double _dischargingEfficiency;
-        // private Dictionary<string, List<double>> _localEnergyDifference;
 
         public ProsumerBatteryAgent(
             string prosumerName,
@@ -79,24 +76,27 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
             }
 
             if (energyToStore <= 0)
-            {
                 return;
-            }
 
             double availableCapacity = _maximumCapacity - _currentCapacity;
-            double storedEnergy = Math.Min(availableCapacity, energyToStore);
 
-            if (storedEnergy > 0)
-            {
-                _currentCapacity += storedEnergy;
-                Send(_myProsumerName, $"{MessageTypes.Battery.EnergyStored} {storedEnergy}");
-            }
+            // Apply charging efficiency: only η_c of dispatched energy enters storage.
+            double storageEquivalent = energyToStore * _chargingEfficiency;
+            double energyActuallyStored = Math.Min(availableCapacity, storageEquivalent);
+            _currentCapacity += energyActuallyStored;
 
-            double remainingEnergy = energyToStore - storedEnergy;
-            if (remainingEnergy > 0)
-            {
-                Send(_myProsumerName, $"{MessageTypes.Battery.BatteryMaximumCapacity} {remainingEnergy}");
-            }
+            // Always broadcast the authoritative SOC after any state change.
+            SendBatterySocUpdate();
+
+            // Report in input-energy units so the prosumer clears the correct surplus amount.
+            double inputConsumed = energyActuallyStored / _chargingEfficiency;
+            if (inputConsumed > double.Epsilon)
+                Send(_myProsumerName, $"{MessageTypes.Battery.EnergyStored} {inputConsumed}");
+
+            // Overflow: surplus that could not be absorbed, in input-energy units.
+            double overflow = energyToStore - inputConsumed;
+            if (overflow > double.Epsilon)
+                Send(_myProsumerName, $"{MessageTypes.Battery.BatteryMaximumCapacity} {overflow}");
         }
 
         private void HandleProsumerStart()
@@ -114,14 +114,21 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
 
             if (energyToConsume <= 0)
             {
-                Send(_myProsumerName, $"{MessageTypes.Battery.EnergyConsumed} 0");
+                Serilog.Log.Warning("Received ConsumeEnergy request with non-positive value {Value} — ignoring", energyToConsume);
                 return;
             }
 
-            double energyConsumed = Math.Min(_currentCapacity, energyToConsume);
-            _currentCapacity -= energyConsumed;
+            // Apply discharging efficiency: delivering X Wh requires withdrawing X / η_d Wh from storage.
+            double maxDeliverable = _currentCapacity * _dischargingEfficiency;
+            double energyDelivered = Math.Min(maxDeliverable, energyToConsume);
+            double storageWithdrawn = energyDelivered / _dischargingEfficiency;
 
-            Send(_myProsumerName, $"{MessageTypes.Battery.EnergyConsumed} {energyConsumed}");
+            _currentCapacity = Math.Max(0, _currentCapacity - storageWithdrawn);
+
+            // Always broadcast the authoritative SOC after any state change.
+            SendBatterySocUpdate();
+
+            Send(_myProsumerName, $"{MessageTypes.Battery.EnergyConsumed} {energyDelivered}");
         }
 
         private void SendBatterySocUpdate()
@@ -131,10 +138,11 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
 
         private void LogBatteryState(string phase, string action, string parameters)
         {
+            double socPct = _maximumCapacity > 0 ? _currentCapacity / _maximumCapacity : 0;
             MasLog.InfoDebug(
                 this,
                 "debug",
-                $"{phase} {action} {parameters}: capacity {_currentCapacity}; max {_maximumCapacity}; charge_eff {_chargingEfficiency}; discharge_eff {_dischargingEfficiency}");
+                $"{phase} {action} {parameters}: capacity {_currentCapacity}; max {_maximumCapacity}; soc_pct {socPct:P1}; charge_eff {_chargingEfficiency}; discharge_eff {_dischargingEfficiency}");
         }
     }
 }

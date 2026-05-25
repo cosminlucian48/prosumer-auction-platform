@@ -1,6 +1,6 @@
 using ProsumerAuctionPlatform.Constants;
 
-namespace ProsumerAuctionPlatform.Services.Settlement
+namespace ProsumerAuctionPlatform.Agents.Prosumer.Settlement
 {
     /// <summary>
     /// Placeholder auction settlement channel. Not yet active.

@@ -7,10 +7,12 @@ namespace ProsumerAuctionPlatform.Constants
     /// </summary>
     public static class AgentRoles
     {
-        public const string Battery     = "battery";
-        public const string Generator   = "generator";
-        public const string Load        = "load";
+        public const string Battery      = "battery";
+        public const string Generator    = "generator";
+        public const string Load         = "load";
         public const string EnergyMarket = "energy_market";
-        public const string Auction     = "auction";
+        public const string Auction      = "auction";
+        public const string Grid         = "grid";
+        public const string Vpp          = "vpp";
     }
 }

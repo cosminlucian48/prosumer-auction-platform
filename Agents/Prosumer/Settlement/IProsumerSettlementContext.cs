@@ -1,4 +1,4 @@
-namespace ProsumerAuctionPlatform.Services.Settlement
+namespace ProsumerAuctionPlatform.Agents.Prosumer.Settlement
 {
     /// <summary>
     /// Exposes the prosumer state and communication primitives that settlement

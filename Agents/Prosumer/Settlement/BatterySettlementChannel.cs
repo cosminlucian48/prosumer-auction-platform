@@ -1,14 +1,14 @@
 using ProsumerAuctionPlatform.Constants;
 using System;
 
-namespace ProsumerAuctionPlatform.Services.Settlement
+namespace ProsumerAuctionPlatform.Agents.Prosumer.Settlement
 {
     /// <summary>
     /// Settlement channel that routes surplus/deficit through the prosumer's battery agent.
     /// Holds back-pressure state (outstanding request counters) so ProsumerAgent does not
     /// need to know about battery-specific in-flight tracking.
     /// </summary>
-    internal class BatterySettlementChannel : ISettlementChannel
+    internal sealed class BatterySettlementChannel : ISettlementChannel
     {
         private readonly IProsumerSettlementContext _ctx;
         private double _outstandingStoreRequest;
@@ -24,8 +24,11 @@ namespace ProsumerAuctionPlatform.Services.Settlement
         public bool HasPendingSurplusRequest => _outstandingStoreRequest > 0;
         public bool HasPendingDeficitRequest => _outstandingConsumeRequest > 0;
 
-        public double OutstandingStoreRequest   => _outstandingStoreRequest;
-        public double OutstandingConsumeRequest => _outstandingConsumeRequest;
+        internal double OutstandingConsumeRequest => _outstandingConsumeRequest;
+
+        /// <summary>Returns outstanding request amounts for structured logging.</summary>
+        internal (double Store, double Consume) LogSnapshot()
+            => (_outstandingStoreRequest, _outstandingConsumeRequest);
 
         public double TrySettleSurplus(double pending)
         {

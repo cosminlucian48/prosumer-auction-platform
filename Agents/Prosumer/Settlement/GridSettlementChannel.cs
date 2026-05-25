@@ -1,10 +1,12 @@
-namespace ProsumerAuctionPlatform.Services.Settlement
+using ProsumerAuctionPlatform.Constants;
+
+namespace ProsumerAuctionPlatform.Agents.Prosumer.Settlement
 {
     /// <summary>
     /// Fallback settlement channel that buys/sells directly against the grid.
     /// Always available and always last in the chain.
     /// </summary>
-    internal class GridSettlementChannel : ISettlementChannel
+    internal sealed class GridSettlementChannel : ISettlementChannel
     {
         private readonly IProsumerSettlementContext _ctx;
 
@@ -13,7 +15,7 @@ namespace ProsumerAuctionPlatform.Services.Settlement
             _ctx = ctx;
         }
 
-        public string Name => "grid";
+        public string Name => AgentRoles.Grid;
         public bool IsAvailable => true;
         public bool HasPendingSurplusRequest => false;
         public bool HasPendingDeficitRequest => false;
