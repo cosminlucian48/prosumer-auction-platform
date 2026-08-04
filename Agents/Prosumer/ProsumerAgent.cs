@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Serilog;
+using System.Runtime.CompilerServices;
 
 namespace ProsumerAuctionPlatform.Agents.Prosumer
 {
@@ -31,11 +32,14 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
 
         // Policy
         private readonly IPolicyDecisionService _policyService;
+        private readonly PolicyGuardrailValidator _guardrail;
 
         private double _currentBill = 0.0;
 
         private bool _hasLoadReading;
         private bool _hasGenerationReading;
+        // Set on the first battery_soc message so settlement never runs with SOC = 0 by default.
+        private bool _hasBatterySocReading;
 
         private DateTime _simulationTime = DateTime.MinValue;
 
@@ -44,11 +48,15 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
         private bool _hasStartedProsumerComponents;
         private readonly ProsumerCapabilities _capabilities;
 
-        public ProsumerAgent() : this(new ProsumerCapabilities(true, true, true))
+        public ProsumerAgent() : this(new ProsumerCapabilities(true, true, true), null)
         {
         }
 
-        public ProsumerAgent(ProsumerCapabilities capabilities) : base()
+        public ProsumerAgent(ProsumerCapabilities capabilities) : this(capabilities, null)
+        {
+        }
+
+        public ProsumerAgent(ProsumerCapabilities capabilities, IPolicyDecisionService? policyService) : base()
         {
             _capabilities = capabilities;
             _batteryChannel = new BatterySettlementChannel(this);
@@ -60,7 +68,9 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
                 // [AgentRoles.Auction] = new AuctionSettlementChannel(this),  // TODO: activate for EPIC-04
                 // [AgentRoles.Vpp]     = new VppSettlementChannel(this),      // TODO: activate for EPIC-05
             };
-            _policyService = new DeterministicPolicyDecisionService();
+            MasLog.InfoDebug(this, "ProsumerAgent created with capabilities: {Capabilities}", capabilities);
+            _policyService = policyService ?? new DeterministicPolicyDecisionService();
+            _guardrail = new PolicyGuardrailValidator(_policyService, _channelRegistry.Keys);
         }
 
         // --- IProsumerSettlementContext ---
@@ -200,6 +210,16 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             if (double.TryParse(currentBatteryStorageCapacity, out double capacity))
             {
                 this._currentBatteryStorageCapacity = capacity;
+
+                // If readings arrived before the first SOC they were held — flush them now.
+                if (!_hasBatterySocReading)
+                {
+                    _hasBatterySocReading = true;
+                    bool loadReady      = !_capabilities.HasLoad      || _hasLoadReading;
+                    bool generatorReady = !_capabilities.HasGenerator || _hasGenerationReading;
+                    if (loadReady && generatorReady)
+                        HandleReadingsReady();
+                }
             }
             else
             {
@@ -245,6 +265,11 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
 
             if (Math.Abs(netEnergy) > double.Epsilon)
             {
+                // Don't settle before we have an authoritative SOC — battery would appear empty.
+                // Hold the readings; HandleBatterySOC will re-trigger once SOC arrives.
+                if (_capabilities.HasBattery && !_hasBatterySocReading)
+                    return;
+
                 Send(this.Name, MessageTypes.Lifecycle.NetEnergyReady);
             }
             else
@@ -380,7 +405,9 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
 
         private void RunSurplusChain(double amount)
         {
-            var decision = _policyService.Decide(BuildDecisionContext());
+            if (amount <= double.Epsilon) return;
+            var ctx = BuildDecisionContext();
+            var decision = _guardrail.ValidateOrFallback(_policyService.Decide(ctx), ctx, Name);
             double remaining = amount;
             foreach (var role in decision.SurplusChannelOrder)
             {
@@ -399,7 +426,9 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
 
         private void RunDeficitChain(double amount)
         {
-            var decision = _policyService.Decide(BuildDecisionContext());
+            if (amount <= double.Epsilon) return;
+            var ctx = BuildDecisionContext();
+            var decision = _guardrail.ValidateOrFallback(_policyService.Decide(ctx), ctx, Name);
             double remaining = amount;
             foreach (var role in decision.DeficitChannelOrder)
             {
