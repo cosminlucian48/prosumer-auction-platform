@@ -86,8 +86,12 @@ timers, performative enums, directory facilitator, roles. Build those in user co
   `"action p1 p2"` and parsed with `Utils.TryParseMessage(...)` (null-safe; don't mix in `message.Parse`). Format/parse numbers with `CultureInfo.InvariantCulture`.
   (Moving to typed `record` payloads via `ContentObj` is an open decision — don't switch protocols unilaterally;
   new *internal* payloads may use records if the user agrees.)
-- Names come from `Constants/AgentNames.cs`; roles from `Constants/AgentRoles.cs` (prosumers map component
-  roles → agent names via `component_ready`).
+- Names come from `Constants/AgentNames.cs` builders (`prosumer<N>`, `loadprosumer<N>`, …). There is no
+  handshake or role registry: agents added before `Start()` already receive messages.
+- Every message after `tick` carries its tick index (`"action n values…"`); parse with `Utils.TryParseTickValues`,
+  format numbers with `Utils.Num`. Agents tolerate 0-or-1-turn latency by keying state on the tick.
+- The world is sequential, insertion order, with a turn horizon (`ticks + 10`); the design is in
+  `docs/simulation/README.md`.
 - Log with `MasLog.Sent/Received/Event/InfoDebug/Debug` (Serilog → Seq), not `Console.WriteLine`.
 - Prosumer components are separate agents added by `World.AddProsumer`.
 - ActressMAS is the **unmodified v3.1 source in `lib/ActressMas/`** (decision D1-B). Don't edit it as a side effect.
@@ -95,8 +99,8 @@ timers, performative enums, directory facilitator, roles. Build those in user co
   `// PROSUMER-CHANGE: <reason>`, and gets a row in `lib/ActressMas/README.md` ("Changes from upstream").
   Prefer subclassing `Agent`/`EnvironmentMas` over editing the framework.
 - Known issues (see `04-pitfalls.md` "Project-specific findings"):
-  `TickAgent` ticks from a wall-clock `Task.Run` loop (non-reproducible, off-turn `Broadcast`);
-  several agents block on I/O in `Act`. Don't copy these patterns into new code; don't silently "fix" them
+  the load/generator agents and the grid do blocking SQLite reads inside `Act` (fine at current size;
+  preloading the data is the planned fix). Don't copy these patterns into new code; don't silently "fix" them
   in unrelated changes either — mention them when relevant.
 
 ## Checklist before finishing agent/protocol work
@@ -110,5 +114,5 @@ timers, performative enums, directory facilitator, roles. Build those in user co
 - [ ] Randomness injectable/seedable; logic still correct with `parallel:false, randomOrder:true`.
 - [ ] Agents terminate (`Stop()`) or the run has a turn horizon.
 - [ ] Code that can throw (parsing, I/O) is caught inside the agent; no self-message loops.
-- [ ] New agent registered in `World`/`Program` and documented under `docs/01-simulation-layer/agents/`.
+- [ ] New agent registered in `World` and documented in `docs/simulation/README.md`.
 - [ ] Built it with `mise run build` (or `mise x -- dotnet build`)? Never claim an unverified build.

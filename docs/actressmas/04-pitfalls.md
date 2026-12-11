@@ -115,7 +115,11 @@ binary (it is probably a local debug build of 3.0). Changes you would pick up in
 The public API used by this project (`Agent`, `EnvironmentMas`, `Message`) is unchanged, so the
 swap is drop-in.
 
-### F2 — `TickAgent` uses a wall-clock background task
+### F2 — `TickAgent` uses a wall-clock background task (resolved 2026-12-11)
+
+> **Resolved.** `TickAgent` now broadcasts `tick n` from `ActDefault` once per turn, the world is
+> sequential (`parallel:false, randomOrder:false`) with `noTurns = ticks + 10`, and the run ends by
+> itself. See `docs/simulation/README.md`. Kept below for the record.
 
 `Agents/Support/TickAgent.cs` starts `Task.Run(async … await Task.Delay(10_000))` in `Setup`
 and calls `Broadcast(...)` from the thread pool:
@@ -134,7 +138,11 @@ and calls `Broadcast(...)` from the thread pool:
 broadcasts via `Send(new Message(AgentNames.Tick, name, …))`, or stores the value in `Memory["Tick"]`.
 Horizon = `noTurns`. For real-time demos, set `delayAfterTurn` to control speed.
 
-### F3 — Blocking I/O inside agent turns
+### F3 — Blocking I/O inside agent turns (partly resolved 2026-12-11)
+
+> The LLM policy (`AiPolicyDecisionService`) was removed and `EnergyMarketAgent` was replaced by
+> `GridAgent`. Still blocking: one SQLite read per reading in the load/generator agents, and one per
+> price slot in the grid (cached). Option (a) below, preloading, remains the planned fix.
 
 `.GetAwaiter().GetResult()` appears in `ProsumerGeneratorAgent`, `ProsumerLoadAgent`,
 `EnergyMarketAgent` (DB/HTTP-style reads) and in `AiPolicyDecisionService.Decide` (LLM calls).
@@ -150,7 +158,7 @@ with prosumers acting on the previous decision until the new one arrives.
 
 ### F4 — Incorrect statement in existing docs
 
-`docs/01-simulation-layer/environment/world.md` → "Framework ensures thread safety". That is
+`docs/archive/01-simulation-layer/environment/world.md` (archived 2026-12-11) → "Framework ensures thread safety". That is
 only true per agent. Suggested wording: "Each agent's methods run sequentially. Shared state
 (Memory, static fields, services) is not synchronised by the framework."
 

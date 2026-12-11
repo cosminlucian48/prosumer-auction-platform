@@ -4,42 +4,20 @@
 
 ## Project Overview
 
-This is a dissertation research project that implements a sophisticated multi-agent simulation for energy trading in prosumer networks. The platform models the interaction between energy prosumers (entities that both produce and consume energy) using intelligent autonomous agents that negotiate and trade energy through multiple market mechanisms.
+A dissertation project: a multi-agent simulation of households (**prosumers**) that consume,
+generate and store energy, built on the [ActressMAS](https://github.com/florinleon/ActressMas)
+.NET framework. The long-term aim is to study energy trading between prosumers (auctions,
+negotiation, coalitions). The code currently implements the **core**, on which those will be
+built:
 
-### Core Objectives
+- Prosumers with separate **load, generator and battery agents**, driven by 15-minute data
+  for 250 households.
+- A simple **grid** that supplies and buys energy and bills each household.
+- A repeatable, turn-based run that stops by itself and reports energy totals and bills.
 
-- **Primary**: Design and implement a multi-agent energy trading simulation using the ActressMas framework
-- **Secondary**: Enable agents to interact via multiple trading mechanisms (CNP, Dutch Auction, Bilateral Negotiation)
-- **Tertiary**: Provide real-time monitoring, visualization, and dynamic control via a web-based dashboard
-
-## Key Features
-
-- 🤖 **Multi-Agent Simulation**: ActressMas-based agent framework with prosumers, grid operators, and market agents
-- ⚡ **Energy Trading Mechanisms**: Contract Net Protocol (CNP), Double Auctions, and Bilateral Negotiations
-- 📊 **Real-time Visualization**: Web dashboard for monitoring trading activity and energy flows
-- 🐳 **Docker Support**: Complete containerized development environment with hot-reload capabilities
-- 📈 **Comprehensive Logging**: Integrated Seq logging for distributed tracing and analysis
-
-## Architecture
-
-The project is organized into three main layers:
-
-1. **Simulation Layer** (`docs/01-simulation-layer/`)
-   - Agent implementations and behavior logic
-   - Auction algorithms and trading protocols
-   - Energy market simulations
-
-2. **Backend Interface Layer** (`docs/02-backend-interface-layer/`)
-   - REST API endpoints
-   - SignalR hubs for real-time communication
-   - Data services for persistence
-
-3. **Web Dashboard** (`docs/03-web-dashboard/`)
-   - Real-time visualization components
-   - Interactive controls
-   - Monitoring and analytics UI
-
-For detailed architecture documentation, see [docs/README.md](./docs/README.md).
+How it works: [docs/simulation/README.md](./docs/simulation/README.md). Earlier designs
+(AI policy, auctions, VPP, backend, dashboard) are archived in
+[docs/archive/](./docs/archive/README.md).
 
 ## Getting Started
 
@@ -97,7 +75,7 @@ The `docker-compose.yml` defines the complete development stack:
 **Key features**:
 - **Live code reloading**: Changes to `.cs` files automatically trigger rebuilds
 - **Volume management**: Source code and build artifacts in separate Docker volumes
-- **Environment configuration**: Automatic SEQ_URL and database path injection
+- **Environment configuration**: the container's Seq URL and database path are set in `docker-compose.yml`
 - **Cross-platform compatibility**: Works on Windows, macOS, and Linux
 
 ### Running with Docker Compose
@@ -120,14 +98,14 @@ path are fixed in `docker-compose.yml`, because they belong to the Docker networ
 ## Project Structure
 
 ```
-├── Agents/                 # Agent implementations (Prosumers, Market, Grid)
-├── Models/                 # Data models and domain entities
-├── Services/               # Business logic and configuration services
+├── Agents/                 # Agents: Prosumer (+ load, generator, battery), Grid, Tick
+├── Models/                 # Database row models
+├── Services/               # Configuration (SimulationSettings)
 ├── Constants/              # Agent names and message types
 ├── DatabaseConnections/    # Database abstraction and connection logic
 ├── Utils/                  # Utility functions and helpers
-├── Resources/              # Data files (CSV prices, loads, generation)
-├── docs/                   # Comprehensive documentation by architecture layer
+├── Resources/              # Source data files (CSV prices, loads, generation)
+├── docs/                   # Simulation design, ActressMAS reference, archive
 ├── lib/ActressMas/         # ActressMAS 3.1 framework, vendored source (see its README)
 ├── mise.toml               # Toolchain (.NET 10, fnox, age) and tasks
 ├── fnox.toml               # Local settings and age-encrypted secrets
@@ -146,17 +124,18 @@ Configuration uses one .NET configuration pipeline. Later sources override earli
 
 `fnox.toml` holds two kinds of entries, injected by `fnox exec` (the mise tasks do this):
 
-- **Plain settings** such as `DOTNET_ENVIRONMENT`, `PolicyMode`, `Seq__Url`, `Database__Path`
-  and the `AiPolicy__*` options, committed in clear text.
-- **Secrets** such as `AiPolicy__ApiKey`, committed **encrypted with age**. They can only be
+- **Plain settings** such as `DOTNET_ENVIRONMENT`, `Seq__Url` and `Database__Path`, committed
+  in clear text. Any setting can be overridden this way (for example `Simulation__Days`).
+- **Secrets** (none are needed yet; API keys later), committed **encrypted with age**. They can only be
   read with a private key whose public key is listed in `recipients`.
 
-Environment variables use the .NET nested-key syntax (`AiPolicy__ApiKey` = `AiPolicy:ApiKey`).
+Environment variables use the .NET nested-key syntax (`Simulation__Days` = `Simulation:Days`).
+The simulation's own settings are listed in [docs/simulation/README.md](./docs/simulation/README.md#configuration).
 
 ```bash
-fnox set AiPolicy__ApiKey     # add or change a secret (prompts; the value is never echoed)
+fnox set SOME_API_KEY        # add or change a secret (prompts; the value is never echoed)
 fnox check                    # verify everything resolves, printing no values
-fnox get PolicyMode           # read one value
+fnox get Seq__Url             # read one value
 ```
 
 Without mise activated in your shell, prefix these with `mise x --`.
@@ -175,12 +154,10 @@ Without mise activated in your shell, prefix these with `mise x --`.
 
 For in-depth documentation on specific topics, refer to:
 
-- [Full Architecture & Design Documentation](./docs/README.md)
-- [Simulation Layer Details](./docs/01-simulation-layer/README.md)
-- [Backend Interface Layer](./docs/02-backend-interface-layer/README.md)
-- [Web Dashboard](./docs/03-web-dashboard/README.md)
-- [Agent Specifications](./docs/01-simulation-layer/agents/)
-- [Auction Algorithms](./docs/01-simulation-layer/design/auction-algorithms.md)
+- [Documentation index](./docs/README.md)
+- [Simulation design](./docs/simulation/README.md): agents, per-tick protocol, rules, data, configuration
+- [ActressMAS reference](./docs/actressmas/README.md)
+- [Archived pre-simplification docs](./docs/archive/README.md)
 
 ## Building & Publishing
 

@@ -110,13 +110,15 @@ These come from reading the framework source against the current code. See
    `Remove(agent)` accept `null` (removing the same agent twice is a no-op in sequential
    mode but still throws in parallel mode). Swap to
    `actress-mas-docs/ActressMas-master/ActressMAS v3.1/ActressMas Dll/ActressMas.dll`.
-2. **`TickAgent` produces ticks from a `Task.Run` wall-clock loop** and calls `Broadcast`
+2. **(Resolved 2026-12-11: `TickAgent` now ticks once per turn from `ActDefault`, and the world runs
+   sequentially with a turn horizon.)**
+   **`TickAgent` produced ticks from a `Task.Run` wall-clock loop** and called `Broadcast`
    from a thread-pool thread, outside the turn loop. This makes simulated time
    independent of turns, makes runs non-reproducible, and would break if the world were
    switched to `parallel: false` (plain `Dictionary` enumerated from two threads).
-3. **Blocking I/O inside `Act`** (`.GetAwaiter().GetResult()` in the load/generator/market
-   agents and in `AiPolicyDecisionService`) holds the turn barrier for every agent.
-4. `docs/01-simulation-layer/environment/world.md` says "Framework ensures thread
+3. **Blocking I/O inside `Act`** (`.GetAwaiter().GetResult()` in the load/generator agents and the
+   grid) holds the turn barrier. The LLM call was removed on 2026-12-11; the SQLite reads remain.
+4. (Doc now archived.) `docs/archive/01-simulation-layer/environment/world.md` says "Framework ensures thread
    safety" for parallel execution. That is only true for a single agent's own fields.
 
 ## Recommended stack (summary; details in [05](05-platform-and-versions.md))

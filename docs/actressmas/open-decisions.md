@@ -108,11 +108,15 @@ B. Needed — requires vendored source + `System.Text.Json` serialization + bind
 
 ## D4 — Reproducibility: turn-driven time & deterministic experiments
 
-**Context.** `TickAgent` ticks from a wall-clock `Task.Run` loop (10 s) and calls `Broadcast` off the
-turn loop; the world runs with `noTurns: 0`, `parallel: true`. Consequences: runs are not
-reproducible, simulation never ends on its own, and switching to `parallel: false` would race.
-Several agents also block on DB/LLM calls inside `Act`. See
-[04-pitfalls.md F2/F3](04-pitfalls.md#f2--tickagent-uses-a-wall-clock-background-task).
+**Context.** Until 2026-12-11 `TickAgent` ticked from a wall-clock `Task.Run` loop (10 s), off the turn
+loop, and the world ran with `noTurns: 0`, `parallel: true`: runs were not reproducible and never ended.
+See [04-pitfalls.md F2/F3](04-pitfalls.md#f2--tickagent-uses-a-wall-clock-background-task).
+
+**Update 2026-12-11 (simplification, not a decision):** most of option A is now in place because it was
+the simplest code: one tick per turn, a turn horizon (`Simulation:Days`), sequential insertion-order
+execution, and identical results across runs. Still open: whether experiments use `randomOrder: true` with
+seeds (there is no randomness yet), per-agent RNGs, preloading the time series (SQLite reads still block),
+and whether a real-time mode is wanted (`delayAfterTurn` already slows a run).
 
 **Options.**
 - A. Refactor: tick = turn (driven from `World.TurnFinished` or tick agent's `ActDefault`), horizon = `noTurns`,
@@ -129,8 +133,8 @@ Fits naturally with TASK-12 (experiment runner).
   the enforced standard (if A) or get softened (if B).
 - Skill → "Known issues" (`TickAgent` bullet), semantics item 1, checklist items on timers/randomness;
   add the chosen clock API (e.g. `Memory["Tick"]`, tick message format) under "This repo's conventions".
-- `docs/01-simulation-layer/agents/tick-agent.md`, `environment/world.md` (also fix its
-  "Framework ensures thread safety" line — F4), `docs/actressmas/04-pitfalls.md` F2/F3.
+- `docs/simulation/README.md` (the archived `docs/archive/01-simulation-layer/environment/world.md` also has
+  the incorrect "Framework ensures thread safety" line — F4), `docs/actressmas/04-pitfalls.md` F2/F3.
 
 **Status:** ⬜ Open — choice: ___ — date: ___
 
@@ -139,7 +143,9 @@ Fits naturally with TASK-12 (experiment runner).
 ## D5 — Message format
 
 **Context.** Current protocol: `"action p1 p2"` strings with actions from `Constants/MessageTypes.cs`,
-parsed by `Utils.TryParseMessage` (a null-safe wrapper; `message.Parse` is not used); `MasLog.Received` re-parses strings for logging. ActressMAS also supports
+parsed by `Utils.TryParseMessage` (a null-safe wrapper; `message.Parse` is not used); since 2026-12-11
+every message carries its tick index and numbers are invariant-culture (`Utils.Num`, `Utils.TryParseTickValues`);
+`MasLog.Received` re-parses strings for logging. ActressMAS also supports
 object payloads (`ContentObj`) — shared by reference, local only. See
 [03 Pattern 1 vs Pattern 2](03-patterns-and-examples.md#pattern-2--typed-messages-recommended-for-a-complex-project).
 
@@ -155,7 +161,7 @@ object payloads (`ContentObj`) — shared by reference, local only. See
 - Skill → "This repo's conventions" first bullet (currently: strings, "typed records is an open decision")
   and checklist item on `MessageTypes`/payloads; add the record/performative conventions and where records live.
 - `CLAUDE.md` → "ActressMAS — non-negotiables" bullet about `MessageTypes.*`.
-- `docs/01-simulation-layer/design/communication-protocols.md`, `docs/01-simulation-layer/utils/mas-log.md`.
+- `docs/simulation/README.md` (messages table), `Utils/MasLog.cs` (log `ContentObj`).
 
 **Status:** ⬜ Open — choice: ___ — date: ___
 

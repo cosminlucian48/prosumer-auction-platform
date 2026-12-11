@@ -13,17 +13,19 @@ Dissertation project: a multi-agent prosumer energy-trading / auction simulation
   http://localhost:5341 + SQLite volume).
 - Config precedence: `appsettings.json` → `appsettings.{DOTNET_ENVIRONMENT}.json` → env vars. Local values and secrets
   are env vars supplied by **fnox** from `fnox.toml` (`fnox exec`, used by the mise tasks): plain values in clear
-  text, secrets such as `AiPolicy__ApiKey` age-encrypted. Never hard-code or print secrets; add them with
+  text, secrets (none yet; API keys later) age-encrypted. Never hard-code or print secrets; add them with
   `fnox set NAME` (the user types the value) and verify with `fnox check`. Container-network values (Seq URL,
   DB path) are fixed in `docker-compose.yml`.
 
 ## Layout
 
-- `Program.cs` builds config, logging, policy service, then the `World` and calls `world.Start()` (blocking).
-- `World.cs` — the `EnvironmentMas` subclass; `AddProsumer` also adds the prosumer's load/generator/battery component agents.
-- `Agents/` — `Prosumer/` (agent + `Components/`, `Policy/`, `Settlement/` channels), `EnergyMarket/`,
-  `Auctions/DutchAuctioneer/`, `Support/TickAgent.cs`.
-- `Constants/` — `AgentNames` (name builders), `AgentRoles`, `MessageTypes` (message action strings, grouped by domain).
+- **How the simulation works: `docs/simulation/README.md`** (agents, per-tick protocol, rules, data, config).
+- `Program.cs` loads `SimulationSettings`, sets up logging, builds the `World` and runs it to the end.
+- `World.cs` — the `EnvironmentMas` subclass (sequential, insertion order, `ticks + 10` turns); adds the grid,
+  the tick agent and each prosumer with its load/generator/battery agents; logs the summaries at the end.
+- `Agents/` — `Prosumer/` (agent + `Components/` load, generator, battery), `Grid/GridAgent.cs`, `Support/TickAgent.cs`.
+- `Constants/` — `AgentNames` (name builders), `MessageTypes` (message action strings, grouped by domain).
+- `Services/SimulationSettings.cs` — all configuration and its validation.
 - `lib/ActressMas/` — the ActressMAS 3.1 framework, vendored as **unmodified source** and built as its own project
   (decision D1). Read its `README.md` before changing anything there; prefer subclassing over editing.
 - `Utils/MasLog.cs` — structured Serilog helpers for message sent/received/events. Use them in agents.
@@ -31,7 +33,8 @@ Dissertation project: a multi-agent prosumer energy-trading / auction simulation
 - `actress-mas-docs/` — git-ignored local mirror of https://github.com/florinleon/ActressMas (framework source
   v2.1/3.0/3.1, examples, lecture notes, manuals) plus the paper. Read-only reference; missing on a fresh clone.
   The app project excludes it (and `lib/`) from its default globs, and `.dockerignore` keeps it out of images.
-- `tasks/` — EPIC/TASK tracking; use the `task-workflow` skill for anything touching it.
+- `docs/archive/`, `tasks/archive/` — pre-simplification docs and the old task board, kept for review only.
+  They describe removed or unbuilt features; don't treat them as the current design.
 
 ## ActressMAS — non-negotiables
 
@@ -56,5 +59,5 @@ changing any of those areas; when a decision is recorded there, update this file
 ## Conventions
 
 - Match the surrounding code: `internal` agent classes, `_camelCase` fields, logging via `MasLog`.
-- New agent → name builder in `AgentNames`, message constants in `MessageTypes`, registration in `World`/`Program`,
-  and a doc page under `docs/01-simulation-layer/agents/`.
+- New agent → name builder in `AgentNames`, message constants in `MessageTypes`, registration in `World`,
+  and its rows in `docs/simulation/README.md` (agents table, tick sequence, messages).
