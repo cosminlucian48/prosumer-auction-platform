@@ -39,14 +39,5 @@ namespace ProsumerAuctionPlatform.Constants
             public const string LoadUpdate       = "load_update";
             public const string GenerationUpdate = "generation_update";
         }
-
-        /// <summary>Dutch auction messages (prosumer ↔ auctioneer agent).</summary>
-        public static class Auction
-        {
-            public const string ExcessToSell = "excess_to_sell";
-            public const string DeficitToBuy = "deficit_to_buy";
-            public const string SellingPrice  = "selling_price";
-            public const string EnergyBid    = "energy_bid";
-        }
     }
 }

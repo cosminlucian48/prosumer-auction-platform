@@ -5,7 +5,6 @@ namespace ProsumerAuctionPlatform
 {
     public class Utils
     {
-        public static Random RandNoGen = new Random();
         public static readonly Guid CorrelationId = Guid.NewGuid();
         
 

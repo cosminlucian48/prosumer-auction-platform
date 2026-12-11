@@ -5,7 +5,6 @@ namespace ProsumerAuctionPlatform.Constants
     /// </summary>
     public static class AgentNames
     {
-        public const string DutchAuctioneer = "dutchauctioneer";
         public const string EnergyMarket = "energymarket1";
         public const string Tick = "tick";
         // TODO: Replace with proper constant when VPP agent is implemented

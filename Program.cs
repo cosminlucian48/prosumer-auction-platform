@@ -2,7 +2,6 @@
 using System.IO;
 using ActressMas;
 using ProsumerAuctionPlatform;
-using ProsumerAuctionPlatform.Agents.Auctions.DutchAuctioneer;
 using ProsumerAuctionPlatform.Agents.EnergyMarket;
 using ProsumerAuctionPlatform.Agents.Prosumer;
 using ProsumerAuctionPlatform.Agents.Prosumer.Policy;
@@ -61,8 +60,6 @@ class Program
         // Build the policy service once — shared across all prosumer agents (all run the same mode).
         IPolicyDecisionService policyService = BuildPolicyService(configService);
 
-        var dutchAuctioneerAgent = new DutchAuctioneerAgent(configService.EnergyMarketParticipantsSignUpInterval);
-
         foreach (var prosumer in prosumerDefinitions)
         {
             var prosumerAgent = new ProsumerAgent(prosumer.Capabilities, policyService);
@@ -72,8 +69,6 @@ class Program
                 prosumer.Capabilities,
                 prosumer.Battery);
         }
-        
-        // world.Add(dutchAuctioneerAgent);
 
         Log.Information($"Starting MAS world {Utils.CorrelationId}...");
         world.Start();
