@@ -1,6 +1,6 @@
 # Open Decisions — ActressMAS & Platform
 
-Decisions raised by the ActressMAS framework review (2026-09-23). Background for each is in the
+Decisions raised by the ActressMAS framework review (2026-09-23; facts re-verified 2026-12-11). Background for each is in the
 other files of this folder. Update the **Status** line when a decision is made (and record the
 choice + date), then do the follow-ups listed under "When decided".
 
@@ -14,7 +14,7 @@ choice + date), then do the follow-ups listed under "When decided".
 | # | Decision | Recommendation | Status |
 |---|---|---|---|
 | D1 | How to consume ActressMAS (v3.0 DLL → v3.1 DLL or vendored source) | Vendor v3.1 source | ⬜ Open |
-| D2 | .NET target (stay on .NET 8 or move to .NET 10) | .NET 10 LTS, before Nov 2026 | ⬜ Open |
+| D2 | .NET target (stay on .NET 8 or move to .NET 10) | .NET 10 LTS (.NET 8 out of support since 10 Nov 2026) | ⬜ Open |
 | D3 | Need for distribution / mobile agents (Server, Container, `Move`) | Not needed → ignore | ⬜ Open |
 | D4 | Reproducibility: turn-driven time + deterministic experiment mode | Yes | ⬜ Open |
 | D5 | Message format: string protocol vs typed `record` payloads | Typed records for new protocols | ⬜ Open |
@@ -25,8 +25,8 @@ choice + date), then do the follow-ups listed under "When decided".
 ## D1 — ActressMAS library: DLL swap or vendored source
 
 **Context.** The root `ActressMas.dll` is **v3.0** (still contains `RunnableMas`). v3.1 fixes an
-observables removal race, makes `RandomAgent()` use the seeded `Random`, and tolerates removing
-an already-removed agent. Public API used by this project is identical. See
+observables removal race, makes `RandomAgent()` use the seeded `Random`, and makes `Remove(agent)`
+accept `null` (a second removal is a no-op in sequential mode but still throws in parallel mode). Public API used by this project is identical. See
 [04-pitfalls.md F1](04-pitfalls.md#f1--the-dll-in-the-repo-root-is-v30) and
 [05-platform-and-versions.md](05-platform-and-versions.md#how-to-consume-actressmas--vendor-the-31-source-recommended-or-swap-the-dll-minimum).
 
@@ -53,13 +53,14 @@ an already-removed agent. Public API used by this project is identical. See
 ## D2 — .NET target framework
 
 **Context.** Project is `net8.0` (`global.json` 8.0.123, Docker `sdk:8.0` / `runtime:8.0`).
-**.NET 8 LTS ends support 10 Nov 2026** (likely before the defence). .NET 10 LTS is supported to Nov 2028.
+**.NET 8 LTS went out of support on 10 Nov 2026.** The host machine has only the .NET 10 SDK, so the
+8.0.x pin in `global.json` already blocks local builds (Docker still works). .NET 10 LTS is supported to Nov 2028.
 ActressMAS core runs fine on both; only `BinaryFormatter` (distribution) is affected (see D3).
 Package versions are also mixed (`Microsoft.Extensions.AI` 9.5 vs `.AI.OpenAI` 10.3).
 
 **Options.** A. Upgrade to `net10.0` / C# 14 now. B. Stay on .NET 8 until after a milestone, then upgrade. C. Stay on .NET 8.
 
-**Recommendation.** A (or B with a fixed date before Nov 2026). Could be tracked as a new task under EPIC-01.
+**Recommendation.** A. Option B's deadline (Nov 2026) has passed. Could be tracked as a new task under EPIC-01.
 
 **When decided, update:**
 - `CLAUDE.md` → "Build & run" (`net8.0`, SDK pin).
@@ -127,7 +128,7 @@ Fits naturally with TASK-12 (experiment runner).
 ## D5 — Message format
 
 **Context.** Current protocol: `"action p1 p2"` strings with actions from `Constants/MessageTypes.cs`,
-parsed via `message.Parse(...)`; `MasLog.Received` re-parses strings for logging. ActressMAS also supports
+parsed by `Utils.TryParseMessage` (a null-safe wrapper; `message.Parse` is not used); `MasLog.Received` re-parses strings for logging. ActressMAS also supports
 object payloads (`ContentObj`) — shared by reference, local only. See
 [03 Pattern 1 vs Pattern 2](03-patterns-and-examples.md#pattern-2--typed-messages-recommended-for-a-complex-project).
 

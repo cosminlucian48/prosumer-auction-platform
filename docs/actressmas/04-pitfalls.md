@@ -81,6 +81,16 @@ Every item below comes from the v3.1 source (see [01](01-execution-model.md)), n
     requires patching the source (use `System.Text.Json` with an explicit type map).
 26. There is no authentication or encryption. The container protocol is trusted-LAN only.
 
+### Errors and self-messages
+
+27. **The framework catches no exceptions.** One exception in `Setup`/`See`/`Act`/`ActDefault`
+    ends `Start()` (sequential: the original exception, immediately; parallel:
+    `AggregateException` after the turn). This project's agents wrap `Act` in `try/catch` and
+    log. Keep doing that, but don't swallow errors silently in experiment runs.
+28. **Self-messages are handled in the same turn.** `Send(Name, …)` inside `Act` lands in the
+    queue being drained. For example, `ProsumerAgent`'s `net_energy_ready` is processed in the
+    same turn, not the next. An agent that always replies to itself loops forever inside one turn.
+
 ---
 
 ## Project-specific findings

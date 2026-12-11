@@ -8,7 +8,8 @@ Dissertation project: a multi-agent prosumer energy-trading / auction simulation
 - Solution: `ProsumerAuctionPlatform.sln` → `ProsumerAuctionPlatform.csproj` (`net8.0`, SDK pinned in `global.json`).
   The README's `DissertationProsumerAuctions.sln` is outdated.
 - Normal workflow is Docker: `docker-compose up` (app in `dotnet watch` + Seq at http://localhost:5341
-  + SQLite volume). The host may not have a .NET SDK — build/run via Docker when `dotnet` is missing.
+  + SQLite volume). The host has only the .NET 10 SDK, so with the 8.0.x pin in `global.json` a host `dotnet build`
+  fails. Build and run via Docker until open decision D2 is made.
 - Config precedence: `appsettings.json` → `appsettings.{DOTNET_ENVIRONMENT}.json` → env vars → user secrets (Debug).
   Never hard-code secrets (`AiPolicy__ApiKey` comes from env / user secrets).
 
@@ -21,7 +22,8 @@ Dissertation project: a multi-agent prosumer energy-trading / auction simulation
 - `Constants/` — `AgentNames` (name builders), `AgentRoles`, `MessageTypes` (message action strings, grouped by domain).
 - `Utils/MasLog.cs` — structured Serilog helpers for message sent/received/events. Use them in agents.
 - `docs/` — design docs per layer; **`docs/actressmas/` is the framework reference.**
-- `actress-mas-docs/` — vendor material (framework source v2.1/3.0/3.1, examples, paper). Read-only reference, do not edit.
+- `actress-mas-docs/` — git-ignored local mirror of https://github.com/florinleon/ActressMas (framework source
+  v2.1/3.0/3.1, examples, lecture notes, manuals) plus the paper. Read-only; missing on a fresh clone.
 - `tasks/` — EPIC/TASK tracking; use the `task-workflow` skill for anything touching it.
 
 ## ActressMAS — non-negotiables
@@ -36,6 +38,7 @@ The short version:
 - Agents communicate only by messages addressed by name (`AgentNames.*`); message actions come
   from `MessageTypes.*`. Format/parse numbers with `CultureInfo.InvariantCulture`.
 - Don't block inside `Act`/`ActDefault` (DB/HTTP/LLM) without flagging the turn-barrier cost.
+- The framework catches no exceptions: one throwing agent ends the whole run. Agents catch and log their own errors.
 - Parallel mode is not thread-safe for shared state (`Environment.Memory`, statics, services) and
   is never reproducible; experiments must be runnable with `parallel: false` and a seeded `Random`.
 

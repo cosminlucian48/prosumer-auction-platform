@@ -2,15 +2,19 @@
 
 ## What is in `actress-mas-docs/`
 
+A git-ignored local mirror of <https://github.com/florinleon/ActressMas>, plus the paper and a
+copy of the manual. It was checked on 2026-12-11 and is identical to upstream `HEAD` (last
+upstream commit 2026-02-20, "ActressMAS-PyLite"), apart from line endings in three `.sln` files.
+
 | Item | Content |
 |---|---|
-| `ActressMas-master/ActressMAS v2.1/` | Old API: `ConcurrentAgent`/`TurnBasedAgent`, `ConcurrentEnvironment`/`TurnBasedEnvironment`, an F#-style `MailboxProcessor` port with `Receive`/`TryReceive`/`ReplyChannel`. Examples C00–C11 (concurrent) and T00–T11 (turn-based) |
+| `ActressMas-master/ActressMAS v2.1/` | Old API: `ConcurrentAgent`/`TurnBasedAgent`, `ConcurrentEnvironment`/`TurnBasedEnvironment`, an F#-style `MailboxProcessor` port with `Receive`/`TryReceive`/`ReplyChannel`. Examples C00–C11 (concurrent) and T00–T11 (turn-based). PDF manual |
 | `ActressMas-master/ActressMAS v3.0/` | Unified `Agent` + `EnvironmentMas(parallel)`, observables, `RunnableMas`, E00–E14/E20/E30. The version described in the paper (Dec 2021) and in the CHM/PDF manual |
 | `ActressMas-master/ActressMAS v3.1/` | **Latest.** Same API minus `RunnableMas`. Bug-fix and perf changes in `EnvironmentMas`/`AgentCollection`. New examples E15 Fictitious Play, E16 Replicator Dynamics, SkynetNumeric. DLL, XML docs, and CHM+PDF manual included |
 | `ActressMas-master/ActressMAS-PyLite/` | Single-file Python port (`ActressMas.py`): sequential only, no observables, no distribution. `send_obj`/`broadcast_obj` instead of overloads. 20 ported examples |
 | `ActressMas-master/Docs/*.pdf` | Lecture notes: actor model, reactive, BDI, LRTA*, Shapley, auctions, yellow pages, Zeuthen, Contract Net (FIPA), mechanism design (VCG/Clarke), IPD |
 | `mathematics-10-00382.{pdf,epub,xml}` | The reference paper (cite this in the thesis) |
-| `ActressMasManual.chm` (root) | Same file as the v3.1 manual (v3.0 API) |
+| `ActressMasManual.chm` (root) | Byte-identical to the v3.0 and v3.1 CHM manuals (v3.0 API). Redundant copy |
 
 ### v3.0 → v3.1 diff (complete)
 
@@ -48,22 +52,24 @@ What does **not** work on modern .NET without source changes:
 | `Move()` and remote messages (`BinaryFormatter`) | ❌ throws unless `EnableUnsafeBinaryFormatterSerialization=true` | ❌ `BinaryFormatter` removed |
 | WinForms example GUIs | Windows only | Windows only |
 
-(I could not run a build to confirm this: there is no .NET SDK on the host, since the project
-builds in Docker. The table comes from the APIs the source uses.)
+Verified on 2026-12-11: the v3.1 DLL loads and runs on .NET 10. A smoke test exercised turns,
+message latency, self-messages, removal and exceptions. This project also compiles against its
+v3.0 DLL with the .NET 10 SDK. The `BinaryFormatter` rows were not run; they follow from the
+.NET breaking changes.
 
 ## Recommendations
 
 ### .NET version → **.NET 10 (LTS)**
 
-- .NET 8 LTS (current target) reaches **end of support on 10 November 2026**. .NET 9 (STS)
-  ends on the same date. A dissertation running into 2027 would be on an unsupported runtime.
+- .NET 8 LTS (current target) **went out of support on 10 November 2026**, as did .NET 9 (STS).
+  The project now runs on an unsupported runtime.
 - .NET 10 LTS (released November 2025) is supported until **November 2028**.
 - The migration is mechanical: `net8.0` → `net10.0`, `global.json` SDK `10.0.x`, Docker
   images `sdk:10.0` / `runtime:10.0`, and bump `Microsoft.Extensions.*` packages to 10.x
   (the project already mixes `Microsoft.Extensions.AI` 9.5 and `.AI.OpenAI` 10.3, so
   aligning them is worth doing anyway).
-- If you would rather not change anything before a deadline, .NET 8 still works. Plan the
-  switch before November 2026.
+- .NET 8 still builds and runs, but it gets no more security fixes. The host machine only
+  has the .NET 10 SDK, so the 8.0.x pin in `global.json` already blocks local builds.
 
 ### C# version → **C# 14** (the .NET 10 default; C# 12 on .NET 8)
 

@@ -54,7 +54,7 @@ public EnvironmentMas(int noTurns = 0, int delayAfterTurn = 0,
 | Member | Notes |
 |---|---|
 | `void Add(Agent agent)` / `void Add(Agent agent, string name)` | Throws on a null or empty name or a duplicate name. Can be called while running |
-| `void Remove(Agent agent)` | No-op for `null`. **Parallel mode:** throws if the agent is already gone (the `TryRemove` fails) |
+| `void Remove(Agent agent)` | No-op for `null`. **Parallel mode:** throws if the agent is already gone (the `TryRemove` fails). **Sequential mode:** a second removal is a silent no-op |
 | `void Remove(string agentName)` | **Throws `KeyNotFoundException`** if the name does not exist (indexer lookup) |
 | `void Start()` | Blocking run of up to `noTurns` turns (0 = until no agents remain) |
 | `void Continue(int noTurns = 0)` | Runs more turns after `Start()` returns. The turn index passed to `TurnFinished` restarts at 0 |
@@ -78,7 +78,7 @@ public EnvironmentMas(int noTurns = 0, int delayAfterTurn = 0,
 | `string Sender`, `Receiver`, `Content`, `ConversationId` | Remote senders show up as `"name@container"`, so you can reply to `message.Sender` directly |
 | `dynamic ContentObj` | Cast it or pattern-match it: `if (m.ContentObj is Bid b) …` |
 | `string Format()` | `"[Sender -> Receiver]: Content"`. Does not show `ContentObj` |
-| `void Parse(out string action, out List<string> parameters)` | Splits `Content` on whitespace: first token is the action, the rest are parameters |
+| `void Parse(out string action, out List<string> parameters)` | Splits `Content` on whitespace: first token is the action, the rest are parameters. Uses `Split()` without removing empty entries, so a double space produces an empty parameter |
 | `void Parse(out string action, out string parameters)` | Parameters re-joined with single spaces |
 | `void Parse1P(out string action, out string parameter)` | Exactly one parameter. **Throws** if there is none |
 

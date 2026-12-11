@@ -17,7 +17,7 @@ env.Start()
 RunTurn(turn):
   snapshot = current agents            // agents added during this turn wait for the next one
   for each agent in snapshot (order/concurrency depends on mode):
-      if agent was removed meanwhile -> skip          (sequential mode only)
+      if agent was removed meanwhile -> skip          (sequential only; in parallel mode it may still run this turn)
       if agent.MustRunSetup         -> agent.Setup(); MustRunSetup = false
       else                          -> if UsingObservables: agent.See(filtered observables)
                                        agent.InternalAct()
@@ -46,6 +46,11 @@ Consequences:
   `WorldEnvironment`).
 - An agent added *during* a turn (from `Setup`/`Act` via `Environment.Add`, as in the
   Skynet benchmark) runs its `Setup` in the **next** turn.
+- **No exception handling.** Nothing in the loop catches exceptions. One thrown from `Setup`,
+  `See`, `Act` or `ActDefault` ends `Start()`. In sequential mode this happens immediately:
+  agents later in the turn do not run and `TurnFinished` is skipped. In parallel mode it is an
+  `AggregateException` after the turn's other agents finish. Agents that must survive bad input
+  need their own `try/catch`.
 
 ## 2. Agent lifecycle
 
@@ -79,12 +84,13 @@ the receiver's `ConcurrentQueue<Message>`.
 | Unknown or removed receiver | **Silently dropped**. No exception, no dead-letter queue |
 | Ordering | FIFO per receiver, so messages from one sender to one receiver keep their order. There is no global ordering |
 | Latency | 0 turns if the receiver has not yet run in this turn (or is still draining its queue), otherwise 1 turn |
+| Self-send | `Send(Name, …)` from `Act` goes into the queue that is being drained, so it is handled **in the same turn**. An agent that always replies to itself never ends its turn |
 | Copying | None. `ContentObj` is the **same object instance** on both sides |
 | Broadcast | `Environment.AllAgents()` snapshot, then one `Send` per agent (O(n) per broadcast). Excludes the sender unless `includeSender: true` |
 | Sending from outside | `env.Send(new Message("env", "agentX", "finish"))` works between `Start()`/`Continue()` calls or from `TurnFinished` (see Contract Net and IPD examples) |
 | Remote | `Send("agent@Container2", "text")` goes through Container, Server, and the remote Container. **String content only**: sending `ContentObj` to a remote agent throws |
 
-### Latency example (sequential, `randomOrder:false`, insertion order A, B)
+### Latency example (sequential, `randomOrder:false`, insertion order A, B; reproduced on v3.1, 2026-12-11)
 
 ```text
 turn 1: A.Setup -> Send(B,"x")   B.Setup (x is queued)

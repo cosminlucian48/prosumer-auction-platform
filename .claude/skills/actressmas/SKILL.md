@@ -9,7 +9,9 @@ ActressMAS is a small .NET framework you likely know little about, and web snipp
 the obsolete v2.x API. **Trust this skill and `docs/actressmas/` over memory.** When a question
 isn't answered here, read the framework source — it is short:
 `actress-mas-docs/ActressMas-master/ActressMAS v3.1/Source Code and Examples/ActressMas Framework/ActressMas/Agents/`
-(`Agent.cs`, `EnvironmentMas.cs`, `Message.cs` ≈ 600 lines total).
+(`Agent.cs`, `EnvironmentMas.cs`, `Message.cs` ≈ 800 lines with comments).
+`actress-mas-docs/` is git-ignored and may be missing on a fresh clone; it mirrors
+<https://github.com/florinleon/ActressMas>. If it is missing, rely on `docs/actressmas/` and say so.
 
 Reference docs (read the relevant one before non-trivial work):
 
@@ -55,6 +57,8 @@ timers, performative enums, directory facilitator, roles. Build those in user co
    `delayAfterTurn` only slows the loop.
 2. **Delivery is immediate enqueue; latency is 0 or 1 turn** depending on whether the receiver runs later
    in the same turn. Never assume "reply arrives next turn". Count expected replies + a turn deadline.
+   A message an agent sends **to itself** from `Act` is handled in the same turn (the queue is drained in a loop);
+   never answer every message with a self-message.
    For deterministic coordinators: `randomOrder:false, parallel:false` and add the coordinator **last**.
 3. **`ActDefault` only runs when the queue is empty.** Agents that receive a tick every turn never idle —
    use explicit deadline ticks, not "N silent turns", for them.
@@ -73,16 +77,18 @@ timers, performative enums, directory facilitator, roles. Build those in user co
 9. **Broadcast reaches every agent** incl. component agents; O(n) per call. Prefer `SendToMany` to known subscribers.
 10. **Distribution** (Server/Container/Move/`"a@container"`) uses `BinaryFormatter` (off in .NET 8, removed in .NET 9+)
     and the server binds 127.0.0.1 only. Don't introduce it without the user's explicit decision.
+11. **The framework catches no exceptions.** One exception in `Setup`/`Act`/`ActDefault` ends `Start()`
+    (parallel: `AggregateException`). Agents here wrap `Act` in `try/catch` and log via `MasLog`; keep that.
 
 ## This repo's conventions
 
 - Message actions are strings from `Constants/MessageTypes.cs` (grouped by domain), sent as
-  `"action p1 p2"` and parsed with `message.Parse(...)`. Format/parse numbers with `CultureInfo.InvariantCulture`.
+  `"action p1 p2"` and parsed with `Utils.TryParseMessage(...)` (null-safe; don't mix in `message.Parse`). Format/parse numbers with `CultureInfo.InvariantCulture`.
   (Moving to typed `record` payloads via `ContentObj` is an open decision — don't switch protocols unilaterally;
   new *internal* payloads may use records if the user agrees.)
 - Names come from `Constants/AgentNames.cs`; roles from `Constants/AgentRoles.cs` (prosumers map component
   roles → agent names via `component_ready`).
-- Log with `MasLog.Sent/Received/Event/Debug` (Serilog → Seq), not `Console.WriteLine`.
+- Log with `MasLog.Sent/Received/Event/InfoDebug/Debug` (Serilog → Seq), not `Console.WriteLine`.
 - Prosumer components are separate agents added by `World.AddProsumer`.
 - Known issues (see `04-pitfalls.md` "Project-specific findings"): root `ActressMas.dll` is v3.0;
   `TickAgent` ticks from a wall-clock `Task.Run` loop (non-reproducible, off-turn `Broadcast`);
@@ -99,5 +105,7 @@ timers, performative enums, directory facilitator, roles. Build those in user co
 - [ ] No new shared mutable state (Memory/static) without stating the parallel-mode implication.
 - [ ] Randomness injectable/seedable; logic still correct with `parallel:false, randomOrder:true`.
 - [ ] Agents terminate (`Stop()`) or the run has a turn horizon.
+- [ ] Code that can throw (parsing, I/O) is caught inside the agent; no self-message loops.
 - [ ] New agent registered in `World`/`Program` and documented under `docs/01-simulation-layer/agents/`.
-- [ ] Can't run `dotnet` locally? Say so and give the Docker command (`docker-compose up`) instead of claiming it builds.
+- [ ] Built it? The host has only the .NET 10 SDK and `global.json` pins 8.0.x, so a host `dotnet build` fails until D2
+      is decided. Build via Docker (`docker-compose up`), or say it wasn't built. Never claim an unverified build.

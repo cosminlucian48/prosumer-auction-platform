@@ -14,7 +14,7 @@ Wooldridge, Vidal, Dixit & Skeath, and FIPA specs). A Python port of most exampl
 | E00 | SendingObjects | parallel | `Send(name, obj)` and `message.ContentObj as T` | **Typed messages**, recommended over strings |
 | E01 | Reactive Architecture | parallel, delay 100 | Prioritised if/else rules (subsumption style). A "planet" agent is the environment | Rule-based baseline prosumer policy |
 | E02 | BDI Architecture | seq, insertion order | Beliefs (dict), desires (set), intention, plan (list), belief revision → options → filter → plan → execute | Deliberative prosumer / VPP agent |
-| E03 | LRTA* Search | seq | Agent discovers a map through conversation with a map agent | — |
+| E03 | LRTA* Search | parallel | Agent discovers a map through conversation with a map agent | — |
 | E04 | Shapley Value | parallel | Coalition value and fair payoff split via a calculator agent | **Fair revenue sharing inside a VPP/coalition** |
 | E05 | English (with broadcast) | seq, insertion order | Open-cry ascending auction. Bids are broadcast. Auctioneer ends after 2 silent turns | Auction engine |
 | E05 | English (without broadcast) | parallel | Auctioneer-driven ascending price. Bidders reply only to the auctioneer. Scales better | Auction engine |
@@ -25,9 +25,9 @@ Wooldridge, Vidal, Dixit & Skeath, and FIPA specs). A Python port of most exampl
 | E09 | Mechanism Design | seq, two runs | Clarke (VCG/pivotal) tax. Shows lying does not pay | Incentive-compatible settlement |
 | E10 | Iterated Prisoner's Dilemma | seq, custom env | Strategy subclasses (Tit-for-Tat, Random, Confess). The env sends "end" from `TurnFinished` | Strategy comparison harness |
 | E11 | Predator–Prey (console + GUI) | seq, 1000 turns | 1000+ agents, world grid in `Memory`, agents spawn and remove agents, CSV per turn in `TurnFinished` | **Experiment logging pattern**, dynamic populations |
-| E12 | Observables: ColorGame, NumberGame | seq | `Observables`, `PerceptionFilter`, `See` | Local perception (e.g. grid neighbourhood) |
+| E12 | Observables: ColorGame, NumberGame | seq, insertion order, 10 turns | `Observables`, `PerceptionFilter`, `See` | Local perception (e.g. grid neighbourhood) |
 | E13 | Game of Life | seq, insertion order | Observables-based cellular automaton, two-phase evolve/update | Consistent synchronous updates |
-| E14 | Voting | seq | Condorcet winner, else Borda count, with 99 voters | Collective decisions (e.g. community battery) |
+| E14 | Voting | seq, insertion order | Condorcet winner, else Borda count, with 99 voters | Collective decisions (e.g. community battery) |
 | E15 | Fictitious Play (v3.1 new) | parallel | Players best-respond to the empirical frequency of the opponent's actions | Learning bidders |
 | E16 | Replicator Dynamics (v3.1 new) | parallel | Evolutionary population shares per strategy | Strategy population dynamics |
 | E20 | Mobile: MasMobileConsole/Gui, MyServerConsole/Gui, RemoteMessages | containers | Server, containers, `Move`, `SaveState`/`LoadState`, `"a@container"` messaging | Only if you need distribution |
@@ -54,7 +54,8 @@ public override void Act(Message message)
 
 This is simple and easy to log. Its drawbacks: parsing is culture-sensitive
 (`Convert.ToDouble("0,5")`), it is stringly typed, and it breaks if a parameter contains
-spaces. This project currently uses it (`MessageTypes.*` constants plus `MasLog.Received`,
+spaces. This project currently uses it (`MessageTypes.*` constants, parsed with its own
+`Utils.TryParseMessage` rather than `message.Parse`, plus `MasLog.Received`,
 which normalises commas). If you keep strings, always format and parse with
 `CultureInfo.InvariantCulture`.
 

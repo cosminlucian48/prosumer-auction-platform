@@ -1,13 +1,21 @@
 # ActressMAS — Framework Reference for this Project
 
 A review of everything in `actress-mas-docs/`: framework source for v2.1, v3.0 and v3.1,
-~40 example projects, the Python "PyLite" port, the lecture notes in `Docs/*.pdf`, the
+35 example projects in v3.1 (32 in v3.0), the Python "PyLite" port, the lecture notes in `Docs/*.pdf`, the
 API manual, and the reference paper (Leon, *ActressMAS, a .NET Multi-Agent Framework
 Inspired by the Actor Model*, Mathematics 2022, 10(3):382, doi:10.3390/math10030382).
 
 **Version reviewed:** ActressMAS **3.1** (the latest; `Info.Version = "ActressMas Version 3.1"`,
 source copyright 2018–2026). Older versions are covered only where they explain a
 behaviour or a difference.
+
+**Source and verification.** `actress-mas-docs/` is a local, git-ignored mirror of
+<https://github.com/florinleon/ActressMas>, plus the paper and a copy of the manual. On
+2026-12-11 it was compared file by file with upstream `HEAD` (last upstream commit
+2026-02-20) and was identical, apart from line endings in three `.sln` files. The same day,
+the claims in this folder were re-checked against the v3.1 source and the paper, and by a smoke
+test that ran the v3.1 DLL on .NET 10. A fresh clone of this repo has no `actress-mas-docs/`:
+download it from that URL.
 
 | Document | What it covers |
 |---|---|
@@ -73,6 +81,13 @@ supervision/restart, back-pressure, logging, metrics, determinism in parallel mo
   For reproducible thesis experiments use `parallel: false` with a seeded `Random`.
 - **A turn in parallel mode is not bounded.** `InternalAct` drains the queue while it is
   non-empty, so two agents replying to each other can keep going inside a single turn.
+- **An agent can message itself within a turn.** A message an agent sends to itself (or to an
+  agent still draining its queue) is handled in the same turn. An agent that answers every
+  message with a message to itself never finishes its turn.
+- **The framework catches no exceptions.** An exception from `Setup`/`Act`/`ActDefault` ends
+  `Start()`. Sequential mode rethrows it at once; parallel mode throws an `AggregateException`
+  after the turn's other agents finish. Agents must catch their own errors if one failure
+  should not stop the run.
 - **Everything is addressed by name** (`string`). Names must be unique. Messages to
   unknown or removed agents are **silently dropped**. `FilteredAgents(x)` is a *substring*
   match (`"prosumer1"` also matches `"prosumer10"` and `"batteryprosumer1"`).
@@ -91,7 +106,8 @@ These come from reading the framework source against the current code. See
 1. **The DLL in the repo root is v3.0, not v3.1.** It still contains `RunnableMas`, and its
    version string is "ActressMas Version 3.0". v3.1 fixes an agent-removal race in the
    observables code, makes `RandomAgent()` honour the seeded `Random`, and makes
-   `Remove(agent)` tolerant of already-removed agents. Swap to
+   `Remove(agent)` accept `null` (removing the same agent twice is a no-op in sequential
+   mode but still throws in parallel mode). Swap to
    `actress-mas-docs/ActressMas-master/ActressMAS v3.1/ActressMas Dll/ActressMas.dll`.
 2. **`TickAgent` produces ticks from a `Task.Run` wall-clock loop** and calls `Broadcast`
    from a thread-pool thread, outside the turn loop. This makes simulated time
@@ -107,7 +123,7 @@ These come from reading the framework source against the current code. See
 | Item | Recommendation |
 |---|---|
 | ActressMAS | **3.1** (latest). Replace the v3.0 DLL, or better, vendor the 3.1 source as an SDK-style `net10.0` class library |
-| Target framework | **.NET 10 (LTS, supported to Nov 2028)**. .NET 8 LTS, the current target, reaches end of support on **10 Nov 2026**, which is probably before the thesis defence |
+| Target framework | **.NET 10 (LTS, supported to Nov 2028)**. .NET 8 LTS, the current target, went out of support on **10 Nov 2026** |
 | C# | 14 (the .NET 10 default). The framework itself is written in C# 7.3 style and needs nothing newer |
 | Execution mode for experiments | `parallel: false`, `randomOrder: true`, seeded `Random`, and a seeded RNG per agent |
 | Execution mode for demos and scale | `parallel: true`, only after agents are free of shared mutable state |
