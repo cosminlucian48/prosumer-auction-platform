@@ -144,9 +144,9 @@ Without mise activated in your shell, prefix these with `mise x --`.
 
 1. **A secret** (API key, token, credential)? `fnox set NAME`. It is stored encrypted in `fnox.toml`.
    Never put secrets in `appsettings*.json` or `docker-compose.yml`.
-2. **A default for everyone**? `appsettings.json`.
-3. **A local run setting shared by the team** (environment, policy mode, endpoints)? A plain value
-   in `fnox.toml`.
+2. **Part of the simulated model** (simulation length, batteries, prosumers)? `appsettings.json`.
+3. **About the environment** it runs in (environment name, endpoints, file paths)? A plain value
+   in `fnox.toml`. Container-network values are set in `docker-compose.yml`.
 4. **Only for your machine**? `fnox.local.toml` (git-ignored) or `appsettings.Development.json`
    (git-ignored).
 

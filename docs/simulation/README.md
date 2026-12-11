@@ -106,8 +106,17 @@ SQLite file `myDatabase.db` (path `Database:Path`), read through
 
 ## Configuration
 
-`appsettings.json`, overridable by environment variables (`Simulation__Days=2`) and by
-`fnox.toml` when run through the mise tasks. Validation is in `Services/SimulationSettings.cs`.
+Settings live where they belong. Validation and code defaults are in `Services/SimulationSettings.cs`.
+
+| Where | What | Why there |
+|---|---|---|
+| `appsettings.json` | **The model**: `Simulation`, `Battery`, `Prosumers` | What is simulated; structured and versioned with the code |
+| `fnox.toml` | **The environment**: `DOTNET_ENVIRONMENT`, `Seq__Url`, `Database__Path`, secrets | Where and how it runs; injected as env vars by the mise tasks |
+| `docker-compose.yml` | Container values: `Seq__Url` = `http://seq:80`, `Database__Path` = `/data/…` | Defined by the Compose services and volumes themselves |
+| Code defaults | Every key has one (`http://localhost:5341`, `./myDatabase.db`, …) | A plain `dotnet run` or a debugger works without fnox |
+| `fnox.local.toml` | Personal overrides (git-ignored) | Only your machine |
+
+Any key can be overridden by an environment variable (`Simulation__Days=2`).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -118,7 +127,7 @@ SQLite file `myDatabase.db` (path `Database:Path`), read through
 | `Prosumers[]:Name` | — | `prosumer<N>`, N = database id; unique |
 | `Prosumers[]:Capabilities` | all `true` | `HasLoad` (required), `HasGenerator`, `HasBattery` |
 | `Prosumers[]:Battery` | — | Optional per-prosumer overrides of the battery defaults |
-| `Seq:Url`, `Database:Path` | localhost, `./myDatabase.db` | Logging sink, data file |
+| `Seq:Url`, `Database:Path` | localhost, `./myDatabase.db` | Logging sink, data file (set in `fnox.toml` / Compose, not `appsettings.json`) |
 
 ## Running
 

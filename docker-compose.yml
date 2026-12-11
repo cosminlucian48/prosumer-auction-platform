@@ -43,8 +43,6 @@ services:
       # Share SQLite file via Docker volume (outside app build output folders).
       - db_data:/data
     environment:
-      # Enables polling file watcher for bind-mounted source changes in Docker.
-      DOTNET_USE_POLLING_FILE_WATCHER: "1"
       # Forces full restart on edits that cannot be hot-reloaded.
       DOTNET_WATCH_RESTART_ON_RUDE_EDIT: "true"
       # Container-network values: fixed here, never taken from the host (fnox's localhost values would be wrong).
