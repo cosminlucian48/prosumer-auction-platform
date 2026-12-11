@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+Dissertation project: a multi-agent prosumer energy-trading / auction simulation built on the
+**ActressMAS** .NET multi-agent framework (Florin Leon). Single project, no test project yet.
+
+## Build & run
+
+- Solution: `ProsumerAuctionPlatform.sln` → `ProsumerAuctionPlatform.csproj` (`net8.0`, SDK pinned in `global.json`).
+  The README's `DissertationProsumerAuctions.sln` is outdated.
+- Normal workflow is Docker: `docker-compose up` (app in `dotnet watch` + Seq at http://localhost:5341
+  + SQLite volume). The host may not have a .NET SDK — build/run via Docker when `dotnet` is missing.
+- Config precedence: `appsettings.json` → `appsettings.{DOTNET_ENVIRONMENT}.json` → env vars → user secrets (Debug).
+  Never hard-code secrets (`AiPolicy__ApiKey` comes from env / user secrets).
+
+## Layout
+
+- `Program.cs` builds config, logging, policy service, then the `World` and calls `world.Start()` (blocking).
+- `World.cs` — the `EnvironmentMas` subclass; `AddProsumer` also adds the prosumer's load/generator/battery component agents.
+- `Agents/` — `Prosumer/` (agent + `Components/`, `Policy/`, `Settlement/` channels), `EnergyMarket/`,
+  `Auctions/DutchAuctioneer/`, `Support/TickAgent.cs`.
+- `Constants/` — `AgentNames` (name builders), `AgentRoles`, `MessageTypes` (message action strings, grouped by domain).
+- `Utils/MasLog.cs` — structured Serilog helpers for message sent/received/events. Use them in agents.
+- `docs/` — design docs per layer; **`docs/actressmas/` is the framework reference.**
+- `actress-mas-docs/` — vendor material (framework source v2.1/3.0/3.1, examples, paper). Read-only reference, do not edit.
+- `tasks/` — EPIC/TASK tracking; use the `task-workflow` skill for anything touching it.
+
+## ActressMAS — non-negotiables
+
+Load the **`actressmas` skill** before writing or changing any agent, environment, or message protocol.
+The short version:
+
+- Only the **v3.x API** exists: `Agent`, `EnvironmentMas`, `Message`. Never use v2.x types
+  (`ConcurrentAgent`, `TurnBasedAgent`, `TurnBasedEnvironment`) or `RunnableMas`.
+- Simulation time is **turns**. No timers, `Task.Delay` loops, or `Thread.Sleep` inside agents.
+- `Environment` is `null` in agent constructors — messaging and `Memory` access belong in `Setup()`.
+- Agents communicate only by messages addressed by name (`AgentNames.*`); message actions come
+  from `MessageTypes.*`. Format/parse numbers with `CultureInfo.InvariantCulture`.
+- Don't block inside `Act`/`ActDefault` (DB/HTTP/LLM) without flagging the turn-barrier cost.
+- Parallel mode is not thread-safe for shared state (`Environment.Memory`, statics, services) and
+  is never reproducible; experiments must be runnable with `parallel: false` and a seeded `Random`.
+
+Some of these rules depend on pending decisions tracked in `docs/actressmas/open-decisions.md`
+(library version, .NET target, distribution, turn-driven time, message format). Check it before
+changing any of those areas; when a decision is recorded there, update this file and the skill to match.
+
+## Conventions
+
+- Match the surrounding code: `internal` agent classes, `_camelCase` fields, logging via `MasLog`.
+- New agent → name builder in `AgentNames`, message constants in `MessageTypes`, registration in `World`/`Program`,
+  and a doc page under `docs/01-simulation-layer/agents/`.

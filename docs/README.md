@@ -7,6 +7,8 @@ This documentation is organized by architecture layers as defined in the project
 - **[01-simulation-layer](./01-simulation-layer/)** - ActressMas simulation core
 - **[02-backend-interface-layer](./02-backend-interface-layer/)** - API/WebSocket bridge
 - **[03-web-dashboard](./03-web-dashboard/)** - Frontend visualization and controls
+- **[dissertation-proposal.md](./dissertation-proposal.md)** - Sept 2026 project review, 2026 domain landscape, improved/alternative thesis directions (proposal, not yet adopted)
+- **[actressmas](./actressmas/)** - ActressMAS 3.1 framework reference: execution model, API, patterns, pitfalls, platform/version guidance
 
 ## Project Overview
 

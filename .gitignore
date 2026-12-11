@@ -236,3 +236,6 @@ bin/
 packages/
 
 ActressMAS\ v3.0
+
+# Vendored ActressMAS reference material (kept locally, not versioned)
+actress-mas-docs/

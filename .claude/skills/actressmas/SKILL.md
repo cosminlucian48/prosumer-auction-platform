@@ -1,0 +1,103 @@
+---
+name: actressmas
+description: Use when writing, changing, reviewing, or debugging anything built on the ActressMAS multi-agent framework in this repo — agent classes (anything deriving from ActressMas.Agent), the World/EnvironmentMas, message protocols (MessageTypes, Send/Broadcast/Act/ActDefault), auctions, negotiation, Contract Net, VPP/coalition logic, observables, simulation time/ticks, execution modes (parallel/sequential/seeded), or experiment runs. Also use when answering questions about how ActressMAS behaves.
+---
+
+# ActressMAS (v3.1) — working rules
+
+ActressMAS is a small .NET framework you likely know little about, and web snippets often show
+the obsolete v2.x API. **Trust this skill and `docs/actressmas/` over memory.** When a question
+isn't answered here, read the framework source — it is short:
+`actress-mas-docs/ActressMas-master/ActressMAS v3.1/Source Code and Examples/ActressMas Framework/ActressMas/Agents/`
+(`Agent.cs`, `EnvironmentMas.cs`, `Message.cs` ≈ 600 lines total).
+
+Reference docs (read the relevant one before non-trivial work):
+
+| Need | Read |
+|---|---|
+| Turn loop, delivery timing, parallel vs sequential, time, observables, distribution | `docs/actressmas/01-execution-model.md` |
+| Exact public API & edge-case behaviour | `docs/actressmas/02-api-reference.md` |
+| Protocol/architecture to copy (auctions, CNP, yellow pages, Zeuthen, Clarke tax, Shapley, BDI, observables, experiment harness) | `docs/actressmas/03-patterns-and-examples.md`, then the example source under `…/ActressMAS v3.1/Source Code and Examples/Examples/` |
+| Traps, and known issues in this codebase (F1–F5) | `docs/actressmas/04-pitfalls.md` |
+| Versions, .NET/C# targets, DLL vs vendored source, BinaryFormatter | `docs/actressmas/05-platform-and-versions.md` |
+| Pending decisions that may change the rules below (check status first) | `docs/actressmas/open-decisions.md` |
+
+## The API that exists (v3.x only)
+
+```csharp
+public class MyAgent : Agent                       // ActressMas.Agent
+{
+    public MyAgent(/* config */) { /* allocate collections only; Environment is null here */ }
+    public override void Setup()          { /* first turn: initial messages, read Environment.Memory */ }
+    public override void Act(Message m)   { /* once per queued message */ }
+    public override void ActDefault()     { /* turn with an empty queue: proactive behaviour, deadlines */ }
+    // optional observables: set UsingObservables = true, fill Observables (Dictionary<string,string>),
+    // override PerceptionFilter(Dictionary<string,string>) and See(List<ObservableAgent>)
+}
+// Agent: Name, Environment, Send(to, string|object, conversationId=""), SendToMany, Broadcast(content, includeSender=false),
+//        Stop(), Move/CanMove/SaveState/LoadState (distribution only)
+// EnvironmentMas(noTurns=0, delayAfterTurn=0, randomOrder=true, Random rand=null, parallel=true)
+//        Add(agent, name), Remove(agent|name), Start() [blocking], Continue(n), Send(Message),
+//        AllAgents(), FilteredAgents(substring), RandomAgent(), NoAgents, Memory (Dictionary<string,dynamic>),
+//        virtual TurnFinished(int turn), virtual SimulationFinished()
+// Message: Sender, Receiver, Content (string), ContentObj (dynamic), ConversationId,
+//        Parse(out action, out List<string>|string), Parse1P(out action, out param), Format()
+```
+
+Does **not** exist — never generate: `ConcurrentAgent`, `TurnBasedAgent`, `TurnBasedEnvironment`,
+`ConcurrentEnvironment`, `RunnableMas`, `Receive()/TryReceive()`, `ReplyChannel`, any async agent method,
+timers, performative enums, directory facilitator, roles. Build those in user code if needed.
+
+## Semantics you must design around
+
+1. **Time = turns.** One turn = every agent activated once (Setup on its first turn, else See→Act×N or ActDefault).
+   Deadlines are counted in turns; derive simulated clock from the turn index (e.g. in `TurnFinished`).
+   `delayAfterTurn` only slows the loop.
+2. **Delivery is immediate enqueue; latency is 0 or 1 turn** depending on whether the receiver runs later
+   in the same turn. Never assume "reply arrives next turn". Count expected replies + a turn deadline.
+   For deterministic coordinators: `randomOrder:false, parallel:false` and add the coordinator **last**.
+3. **`ActDefault` only runs when the queue is empty.** Agents that receive a tick every turn never idle —
+   use explicit deadline ticks, not "N silent turns", for them.
+4. **Unknown/removed receivers → message silently dropped.** Double-check names (`AgentNames.*`).
+5. **`FilteredAgents` is substring match** — `"prosumer1"` matches `prosumer10`, `batteryprosumer1`, `loadprosumer1`.
+   Don't use it for identity; use explicit name lists, `AgentNames` builders, or a registry/broker agent.
+6. **`ContentObj` is shared by reference** (no copy). Payload types must be immutable (`record`).
+   `Parse*` throws on object messages (`Content == null`) — check `ContentObj` first when both kinds arrive.
+7. **Parallel mode (the default):** each agent's own methods are serialized, nothing else is.
+   `Environment.Memory`, statics (incl. `static Random`), and shared services are raced; results are not
+   reproducible even with a seed. A slow agent blocks the turn barrier for everyone.
+   `(randomOrder:false, parallel:true)` throws.
+8. **Lifecycle:** `Environment` null in ctor; Setup consumes a full turn; agents added mid-turn set up next turn;
+   `Remove(name)` on a missing name throws; double removal throws in parallel mode; `noTurns:0` runs until
+   no agents remain (an agent that never stops ⇒ `Start()` never returns); `Continue()` restarts the turn index at 0.
+9. **Broadcast reaches every agent** incl. component agents; O(n) per call. Prefer `SendToMany` to known subscribers.
+10. **Distribution** (Server/Container/Move/`"a@container"`) uses `BinaryFormatter` (off in .NET 8, removed in .NET 9+)
+    and the server binds 127.0.0.1 only. Don't introduce it without the user's explicit decision.
+
+## This repo's conventions
+
+- Message actions are strings from `Constants/MessageTypes.cs` (grouped by domain), sent as
+  `"action p1 p2"` and parsed with `message.Parse(...)`. Format/parse numbers with `CultureInfo.InvariantCulture`.
+  (Moving to typed `record` payloads via `ContentObj` is an open decision — don't switch protocols unilaterally;
+  new *internal* payloads may use records if the user agrees.)
+- Names come from `Constants/AgentNames.cs`; roles from `Constants/AgentRoles.cs` (prosumers map component
+  roles → agent names via `component_ready`).
+- Log with `MasLog.Sent/Received/Event/Debug` (Serilog → Seq), not `Console.WriteLine`.
+- Prosumer components are separate agents added by `World.AddProsumer`.
+- Known issues (see `04-pitfalls.md` "Project-specific findings"): root `ActressMas.dll` is v3.0;
+  `TickAgent` ticks from a wall-clock `Task.Run` loop (non-reproducible, off-turn `Broadcast`);
+  several agents block on I/O in `Act`. Don't copy these patterns into new code; don't silently "fix" them
+  in unrelated changes either — mention them when relevant.
+
+## Checklist before finishing agent/protocol work
+
+- [ ] Only v3.x API used; no timers/`Task.Run`/`Thread.Sleep`/`await` inside agents.
+- [ ] Nothing in constructors touches `Environment`/`Send`.
+- [ ] Every protocol step tolerates 0-or-1-turn latency and missing replies (count + deadline).
+- [ ] Receiver names come from `AgentNames`; no `FilteredAgents` identity tricks.
+- [ ] Message constants added to `MessageTypes`; numbers culture-invariant; payload objects immutable.
+- [ ] No new shared mutable state (Memory/static) without stating the parallel-mode implication.
+- [ ] Randomness injectable/seedable; logic still correct with `parallel:false, randomOrder:true`.
+- [ ] Agents terminate (`Stop()`) or the run has a turn horizon.
+- [ ] New agent registered in `World`/`Program` and documented under `docs/01-simulation-layer/agents/`.
+- [ ] Can't run `dotnet` locally? Say so and give the Docker command (`docker-compose up`) instead of claiming it builds.
