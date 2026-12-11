@@ -20,10 +20,13 @@ Dissertation project: a multi-agent prosumer energy-trading / auction simulation
 - `Agents/` — `Prosumer/` (agent + `Components/`, `Policy/`, `Settlement/` channels), `EnergyMarket/`,
   `Auctions/DutchAuctioneer/`, `Support/TickAgent.cs`.
 - `Constants/` — `AgentNames` (name builders), `AgentRoles`, `MessageTypes` (message action strings, grouped by domain).
+- `lib/ActressMas/` — the ActressMAS 3.1 framework, vendored as **unmodified source** and built as its own project
+  (decision D1). Read its `README.md` before changing anything there; prefer subclassing over editing.
 - `Utils/MasLog.cs` — structured Serilog helpers for message sent/received/events. Use them in agents.
 - `docs/` — design docs per layer; **`docs/actressmas/` is the framework reference.**
 - `actress-mas-docs/` — git-ignored local mirror of https://github.com/florinleon/ActressMas (framework source
-  v2.1/3.0/3.1, examples, lecture notes, manuals) plus the paper. Read-only; missing on a fresh clone.
+  v2.1/3.0/3.1, examples, lecture notes, manuals) plus the paper. Read-only reference; missing on a fresh clone.
+  The app project excludes it (and `lib/`) from its default globs, and `.dockerignore` keeps it out of images.
 - `tasks/` — EPIC/TASK tracking; use the `task-workflow` skill for anything touching it.
 
 ## ActressMAS — non-negotiables

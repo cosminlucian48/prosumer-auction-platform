@@ -13,7 +13,7 @@ choice + date), then do the follow-ups listed under "When decided".
 
 | # | Decision | Recommendation | Status |
 |---|---|---|---|
-| D1 | How to consume ActressMAS (v3.0 DLL → v3.1 DLL or vendored source) | Vendor v3.1 source | ⬜ Open |
+| D1 | How to consume ActressMAS (v3.0 DLL → v3.1 DLL or vendored source) | Vendor v3.1 source | ✅ B — vendored 3.1 source (2026-12-11) |
 | D2 | .NET target (stay on .NET 8 or move to .NET 10) | .NET 10 LTS (.NET 8 out of support since 10 Nov 2026) | ⬜ Open |
 | D3 | Need for distribution / mobile agents (Server, Container, `Move`) | Not needed → ignore | ⬜ Open |
 | D4 | Reproducibility: turn-driven time + deterministic experiment mode | Yes | ⬜ Open |
@@ -46,7 +46,10 @@ accept `null` (a second removal is a no-op in sequential mode but still throws i
 - `docs/actressmas/04-pitfalls.md` F1, `README.md` "Findings" #1.
 - `Dockerfile` / `.csproj` / `.sln` if B.
 
-**Status:** ⬜ Open — choice: ___ — date: ___
+**Status:** ✅ Decided — choice: **B**, vendored ActressMAS 3.1 source in `lib/ActressMas/`, unmodified,
+built by an SDK-style project targeting the same framework as the app — date: 2026-12-11.
+The root `ActressMas.dll` was deleted. The distribution code is included, compiles (`SYSLIB0011` suppressed)
+and is unused; making it work on .NET 9+ is D3. Follow-ups above are done.
 
 ---
 

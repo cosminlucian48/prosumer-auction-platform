@@ -6,12 +6,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>prosumer-auction-platform-dev</UserSecretsId>
+    <!--
+      This project sits at the repo root, so the default globs would also pick up the vendored
+      framework (built by its own project) and the local actress-mas-docs/ reference folder.
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);lib/**;actress-mas-docs/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="ActressMas">
-      <HintPath>ActressMas.dll</HintPath>
-    </Reference>
+    <ProjectReference Include="lib/ActressMas/ActressMas.csproj" />
   </ItemGroup>
 
   <ItemGroup>

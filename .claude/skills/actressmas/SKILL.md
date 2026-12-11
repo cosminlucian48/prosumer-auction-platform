@@ -7,11 +7,11 @@ description: Use when writing, changing, reviewing, or debugging anything built 
 
 ActressMAS is a small .NET framework you likely know little about, and web snippets often show
 the obsolete v2.x API. **Trust this skill and `docs/actressmas/` over memory.** When a question
-isn't answered here, read the framework source — it is short:
-`actress-mas-docs/ActressMas-master/ActressMAS v3.1/Source Code and Examples/ActressMas Framework/ActressMas/Agents/`
-(`Agent.cs`, `EnvironmentMas.cs`, `Message.cs` ≈ 800 lines with comments).
-`actress-mas-docs/` is git-ignored and may be missing on a fresh clone; it mirrors
-<https://github.com/florinleon/ActressMas>. If it is missing, rely on `docs/actressmas/` and say so.
+isn't answered here, read the framework source — it is short and it is in this repo:
+`lib/ActressMas/Agents/` (`Agent.cs`, `EnvironmentMas.cs`, `Message.cs` ≈ 800 lines with comments).
+The official examples, lecture notes and paper are in the git-ignored local folder `actress-mas-docs/`
+(a mirror of <https://github.com/florinleon/ActressMas>). It may be missing on a fresh clone; then rely on
+`docs/actressmas/` and say so.
 
 Reference docs (read the relevant one before non-trivial work):
 
@@ -90,7 +90,11 @@ timers, performative enums, directory facilitator, roles. Build those in user co
   roles → agent names via `component_ready`).
 - Log with `MasLog.Sent/Received/Event/InfoDebug/Debug` (Serilog → Seq), not `Console.WriteLine`.
 - Prosumer components are separate agents added by `World.AddProsumer`.
-- Known issues (see `04-pitfalls.md` "Project-specific findings"): root `ActressMas.dll` is v3.0;
+- ActressMAS is the **unmodified v3.1 source in `lib/ActressMas/`** (decision D1-B). Don't edit it as a side effect.
+  A deliberate framework change needs the user's agreement, keeps the original file header, is marked
+  `// PROSUMER-CHANGE: <reason>`, and gets a row in `lib/ActressMas/README.md` ("Changes from upstream").
+  Prefer subclassing `Agent`/`EnvironmentMas` over editing the framework.
+- Known issues (see `04-pitfalls.md` "Project-specific findings"):
   `TickAgent` ticks from a wall-clock `Task.Run` loop (non-reproducible, off-turn `Broadcast`);
   several agents block on I/O in `Act`. Don't copy these patterns into new code; don't silently "fix" them
   in unrelated changes either — mention them when relevant.

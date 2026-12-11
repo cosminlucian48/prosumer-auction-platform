@@ -95,7 +95,10 @@ Every item below comes from the v3.1 source (see [01](01-execution-model.md)), n
 
 ## Project-specific findings
 
-### F1 — The DLL in the repo root is v3.0
+### F1 — The DLL in the repo root is v3.0 (resolved 2026-12-11)
+
+> **Resolved by decision D1-B.** The DLL is gone; the app now builds the unmodified v3.1 source in
+> `lib/ActressMas/`. Kept below for the record.
 
 `/ActressMas.dll` (61,952 bytes) reports "ActressMas Version 3.0", contains `RunnableMas`,
 and lacks the v3.1 `AgentCollection.TryGetValue` fix. Its checksum matches neither shipped

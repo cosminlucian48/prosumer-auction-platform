@@ -34,7 +34,7 @@ upstream commit 2026-02-20, "ActressMAS-PyLite"), apart from line endings in thr
 |---|---|
 | ActressMas.dll 3.0 / 3.1 | **.NET Framework 4.7.2**, old-style (non-SDK) csproj, C# 7.x features only, references `System.Windows.Forms`/`System.Drawing` (not used by the core classes) |
 | Examples | .NET Framework 4.7.2, Visual Studio 2017+. GUI examples use WinForms (Windows-only) |
-| This project | `net8.0` (`global.json` SDK 8.0.123, Docker `sdk:8.0`/`runtime:8.0`), consuming the net472 DLL through a `HintPath` reference |
+| This project | `net8.0` (`global.json` SDK 8.0.123, Docker `sdk:8.0`/`runtime:8.0`), building the vendored v3.1 source in `lib/ActressMas/` (SDK-style project, same target framework) through a `ProjectReference`. Until 2026-12-11 it consumed a net472 v3.0 DLL through a `HintPath` |
 
 ### Does a .NET Framework 4.7.2 DLL work on .NET 8/10?
 
@@ -85,6 +85,9 @@ Features that pay off for ActressMAS code:
 | Nullable reference types (already enabled) | Note that ActressMAS itself is not annotated, so `Environment`, `Content` and `ContentObj` can be `null` |
 
 ### How to consume ActressMAS → vendor the 3.1 source (recommended) or swap the DLL (minimum)
+
+> **Done (D1-B, 2026-12-11):** the source lives in `lib/ActressMas/`; its `README.md` lists the
+> provenance and the rules for changing it. The options below are kept as background.
 
 **Minimum (5 minutes):** replace `/ActressMas.dll` with
 `actress-mas-docs/ActressMas-master/ActressMAS v3.1/ActressMas Dll/ActressMas.dll` and

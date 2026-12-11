@@ -103,7 +103,8 @@ supervision/restart, back-pressure, logging, metrics, determinism in parallel mo
 These come from reading the framework source against the current code. See
 [04-pitfalls.md](04-pitfalls.md#project-specific-findings) for details and fixes.
 
-1. **The DLL in the repo root is v3.0, not v3.1.** It still contains `RunnableMas`, and its
+1. **(Resolved 2026-12-11: the app now builds the v3.1 source in `lib/ActressMas/`.)**
+   **The DLL in the repo root was v3.0, not v3.1.** It still contained `RunnableMas`, and its
    version string is "ActressMas Version 3.0". v3.1 fixes an agent-removal race in the
    observables code, makes `RandomAgent()` honour the seeded `Random`, and makes
    `Remove(agent)` accept `null` (removing the same agent twice is a no-op in sequential
@@ -122,7 +123,7 @@ These come from reading the framework source against the current code. See
 
 | Item | Recommendation |
 |---|---|
-| ActressMAS | **3.1** (latest). Replace the v3.0 DLL, or better, vendor the 3.1 source as an SDK-style `net10.0` class library |
+| ActressMAS | **3.1** (latest), vendored as source in `lib/ActressMas/` (done, D1-B) |
 | Target framework | **.NET 10 (LTS, supported to Nov 2028)**. .NET 8 LTS, the current target, went out of support on **10 Nov 2026** |
 | C# | 14 (the .NET 10 default). The framework itself is written in C# 7.3 style and needs nothing newer |
 | Execution mode for experiments | `parallel: false`, `randomOrder: true`, seeded `Random`, and a seeded RNG per agent |

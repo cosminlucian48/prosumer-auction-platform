@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ActressMAS 3.1 by Florin Leon, vendored unmodified from https://github.com/florinleon/ActressMas.
+    See README.md in this folder before changing anything here.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>ActressMas</RootNamespace>
+    <AssemblyName>ActressMas</AssemblyName>
+    <!-- Upstream code predates nullable annotations and implicit usings. -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Keep upstream's Properties/AssemblyInfo.cs (version 3.1.0.0) instead of generated attributes. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!--
+      CS1591/CS1572: upstream suppresses these too (missing/mismatched XML doc comments).
+      SYSLIB0011: BinaryFormatter, used only by the distribution code (ContainerServer).
+      It is disabled at runtime on .NET 8 and removed on .NET 9+; see docs/actressmas/open-decisions.md D3.
+    -->
+    <NoWarn>$(NoWarn);CS1591;CS1572;SYSLIB0011</NoWarn>
+  </PropertyGroup>
+
+</Project>

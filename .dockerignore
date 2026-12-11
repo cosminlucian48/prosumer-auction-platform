@@ -11,3 +11,5 @@ README*
 *.suo
 *.tmp
 *.log
+actress-mas-docs/
+**/.DS_Store

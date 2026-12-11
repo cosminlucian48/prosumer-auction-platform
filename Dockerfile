@@ -5,8 +5,10 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS restore
 WORKDIR /src
 
-# Copy only project definition first to leverage Docker layer caching for restore.
+# Copy only project definitions first to leverage Docker layer caching for restore.
+# The app references the vendored ActressMAS source project, so its csproj is needed too.
 COPY ProsumerAuctionPlatform.csproj ./
+COPY lib/ActressMas/ActressMas.csproj lib/ActressMas/
 RUN dotnet restore ProsumerAuctionPlatform.csproj
 
 # Stage 2: development image used by docker-compose.
