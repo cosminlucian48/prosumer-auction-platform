@@ -15,9 +15,10 @@ The ActressMAS multi-agent framework by Florin Leon, included as source instead 
 
 - `Agents/`, `Info.cs`: the framework core (`Agent`, `EnvironmentMas`, `Message`, observables).
 - `ContainerServer/`, `ClientServer/`: distribution and mobile agents. They compile but are
-  **not usable on .NET 9+**, because they serialise with `BinaryFormatter` (disabled by default on
-  .NET 8, removed in .NET 9). Using them means replacing `BinaryFormatter` in
-  `ContainerServer/ContainerMessage.cs` (decision D3).
+  **not usable on .NET 9+** (this project targets .NET 10), because they serialise with `BinaryFormatter`
+  (disabled by default on .NET 8, removed in .NET 9). Using them means replacing `BinaryFormatter` in
+  `ContainerServer/ContainerMessage.cs`, and `Thread.Abort` in `ClientServer/SocketServerLib/AbstractThread.cs`,
+  which throws on modern .NET (decision D3). Their obsolete-API warnings are suppressed in `ActressMas.csproj`.
 - `Properties/AssemblyInfo.cs`: upstream assembly attributes (version 3.1.0.0).
 - `ActressMas.csproj`: **ours**. An SDK-style project replacing upstream's .NET Framework 4.7.2
   project file; it changes nothing in the code.

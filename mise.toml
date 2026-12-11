@@ -1,0 +1,27 @@
+# Project toolchain and tasks. Install everything with `mise install`; list tasks with `mise tasks`.
+# Configuration and secrets come from fnox.toml (see `fnox exec` in the tasks below).
+
+[tools]
+dotnet = "10"     # .NET 10 SDK (LTS, supported to Nov 2028). global.json accepts any 10.0.x SDK.
+fnox = "1.52"     # loads fnox.toml values and age-encrypted secrets into commands
+age = "1.4"       # age-keygen, to create the personal key that decrypts fnox secrets
+
+[tasks.build]
+description = "Build the solution"
+run = "dotnet build ProsumerAuctionPlatform.sln"
+
+[tasks.run]
+description = "Run the simulation on the host, with fnox config and secrets"
+run = "fnox exec -- dotnet run --project ProsumerAuctionPlatform.csproj"
+
+[tasks.up]
+description = "Start the Docker stack (app + Seq + SQLite volume), with fnox config and secrets"
+run = "fnox exec -- docker compose up --build"
+
+[tasks.down]
+description = "Stop the Docker stack"
+run = "docker compose down"
+
+[tasks.secrets-check]
+description = "Check that every fnox value and secret resolves (prints no values)"
+run = "fnox check"

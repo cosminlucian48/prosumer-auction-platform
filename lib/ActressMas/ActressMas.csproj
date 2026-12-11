@@ -5,7 +5,7 @@
     See README.md in this folder before changing anything here.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>ActressMas</RootNamespace>
     <AssemblyName>ActressMas</AssemblyName>
     <!-- Upstream code predates nullable annotations and implicit usings. -->
@@ -16,10 +16,13 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!--
       CS1591/CS1572: upstream suppresses these too (missing/mismatched XML doc comments).
-      SYSLIB0011: BinaryFormatter, used only by the distribution code (ContainerServer).
-      It is disabled at runtime on .NET 8 and removed on .NET 9+; see docs/actressmas/open-decisions.md D3.
+      The rest are obsolete APIs used only by the distribution code (ContainerServer/, ClientServer/),
+      which this project does not use (see docs/actressmas/open-decisions.md D3):
+        SYSLIB0011 BinaryFormatter (removed in .NET 9+), SYSLIB0050 Type.IsSerializable,
+        SYSLIB0006 Thread.Abort (throws on .NET Core+), SYSLIB0057 X509Certificate2 constructor,
+        CS0618 SslProtocols.Ssl3.
     -->
-    <NoWarn>$(NoWarn);CS1591;CS1572;SYSLIB0011</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;CS1572;SYSLIB0011;SYSLIB0050;SYSLIB0006;SYSLIB0057;CS0618</NoWarn>
   </PropertyGroup>
 
 </Project>

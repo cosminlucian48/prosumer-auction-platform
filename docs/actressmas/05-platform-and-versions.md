@@ -34,7 +34,7 @@ upstream commit 2026-02-20, "ActressMAS-PyLite"), apart from line endings in thr
 |---|---|
 | ActressMas.dll 3.0 / 3.1 | **.NET Framework 4.7.2**, old-style (non-SDK) csproj, C# 7.x features only, references `System.Windows.Forms`/`System.Drawing` (not used by the core classes) |
 | Examples | .NET Framework 4.7.2, Visual Studio 2017+. GUI examples use WinForms (Windows-only) |
-| This project | `net8.0` (`global.json` SDK 8.0.123, Docker `sdk:8.0`/`runtime:8.0`), building the vendored v3.1 source in `lib/ActressMas/` (SDK-style project, same target framework) through a `ProjectReference`. Until 2026-12-11 it consumed a net472 v3.0 DLL through a `HintPath` |
+| This project | `net10.0` since 2026-12-11 (D2; SDK via mise, `global.json` 10.0.x, Docker `sdk:10.0`/`runtime:10.0`), building the vendored v3.1 source in `lib/ActressMas/` (SDK-style project, same target framework) through a `ProjectReference`. Until 2026-12-11 it consumed a net472 v3.0 DLL through a `HintPath` |
 
 ### Does a .NET Framework 4.7.2 DLL work on .NET 8/10?
 
@@ -60,6 +60,8 @@ v3.0 DLL with the .NET 10 SDK. The `BinaryFormatter` rows were not run; they fol
 ## Recommendations
 
 ### .NET version → **.NET 10 (LTS)**
+
+> **Done (D2-A, 2026-12-11).** The project targets `net10.0`. The notes below are kept as background.
 
 - .NET 8 LTS (current target) **went out of support on 10 November 2026**, as did .NET 9 (STS).
   The project now runs on an unsupported runtime.

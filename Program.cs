@@ -19,15 +19,13 @@ class Program
     {
         var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
 
-        // Configuration precedence: appsettings -> appsettings.{env} -> env vars -> user secrets.
+        // Configuration precedence: appsettings -> appsettings.{env} -> env vars.
+        // Local values and secrets arrive as env vars via fnox (fnox.toml; run through `mise run`).
         var configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true)
             .AddEnvironmentVariables()
-#if DEBUG
-            .AddUserSecrets<Program>(optional: true)
-#endif
             .Build();
 
         // Initialize configuration service

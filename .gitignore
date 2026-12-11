@@ -204,7 +204,8 @@ orleans.codegen.cs
 
 # Local environment and developer configuration
 .env
-!.env.example
+fnox.local.toml
+.fnox.local.toml
 appsettings.Development.json
 appsettings.Docker.json
 appsettings.*.json

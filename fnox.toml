@@ -1,0 +1,31 @@
+#:schema https://fnox.jdx.dev/schema.json
+# Local configuration and secrets, injected as environment variables by `fnox exec`
+# (the mise tasks do this: `mise run run`, `mise run up`). They override appsettings.json.
+#
+# Plain values are committed as-is. Secrets are age-encrypted: anyone whose public key is in
+# `recipients` can decrypt them with their private key (default: ~/.config/fnox/age.txt).
+#   Add or change a secret:   fnox set AiPolicy__ApiKey      (prompts, value never echoed)
+#   Check everything:         fnox check                     (prints no values)
+#   Add a person or CI key:   add its public key below, then `fnox reencrypt -p age`
+# Personal overrides go in fnox.local.toml (git-ignored).
+
+default_provider = "age"
+
+[providers.age]
+type = "age"
+recipients = [
+  # owner's key (~/.config/fnox/age.txt), post-quantum age 1.4 key
+  "age1pq1ece9c34ucygptw0ekkhze36uf7yu5wc8xu2fqyx0ypzwq2v87rngm3vr232q9n56cvyt73j0p65xx2wejv7kn9g8gy6kr35k4krx6fh3tp4jvty643yhcs65pl6n385z5z4qhtty75jmc4u2g8wxd0ls05lv9z70se8y02p97af2zeus5srac5jgwct9ejph8meuk5nshskjf3jsxgmyhzermdrxff0m58t43s98gnp2uev26s3fnmt6nxzqz9ka6f8zq9mqywpeg25e8y0txlpqfdakggjm0acxe0ajjaafs8x5740u85pu7g9qcmucvg2m9zxtxgcslqynwjzqzu8vt05wj08vxjc5y9tpgmwrg4t4repqf35yxzt8cv3x8vx9r5029tu9rxtexctrq3ntqlfhu8u4ckkz09klsddzm0yk3tcqguxewe22pgl5v4t37ua3rtgqkv9shz0u0qsnylqxnzr4rku2ndt4huftc9f8cp5qpxmenk7qezcr5fr2hxssspklarr7hu4sej5y5yax28tprzqs5lq4yjycp29vc6ay5pn7l2dtnzqh00xvjhgmduezvfkkzja5mcv548wy6tt6099eedleuen85392jtsfwvq5k8vdny4p4rqpdsdr2vyzm93egwmufscvx6feejrqeqc3w8j2jdfcfnmv779t99j7g99zws2xccafgh3tc9z6n4yvpygtxrg9j5zc4dyz65guhzcz0c3g0ssuzvsaxxejcp75eg3pjt4ps4up8t5dewfgcxtd63zu55tfv5qetam6r2eh0wnlcwn0l5rme9j8x509qvfa3puqjxdy2axvvm4h4pkd883vfz7y7x3ktzfuccrygzc7xr3djc3ls94gu56h79wg3js443q9q4x56f5cmnx2wqwf9nlf5urtkqdjmu50ecsuak5fkg2f3s3evc0jhyck79jtwhmet5srdfyq0zm5sqe5wgj4ehkfnv86jdwy7wjj2e553xdfndau56rng5lnz58fy8zlf25tmga24e4y4329n08tnfnrlgrqkn6v3tsfvkjpcrpd3a2qcvy440zx2hkl8y4dtwr4y9nakfqt92hpwrgk80v9q6v3l09w0jsr4d3p0u2hfzaa0jgm5ecstdm3trd8e6zvze44fj7w28yum8vpxq0sp4meessajgkwu7p0y4e80grgz88qg46xwkxhsxuqfdqjzlk2jaxyv6lespa695z67hgmw0jp9a3hs55g7s5hmy7gkjs3lt2k5rz9v7azu2g9txqgs6vycaz4kancclf4pzqjmu2e9c54n9hqnafp24nh2sg47avu2eu5wqycrr70efk7vzxd4x44maygjkc2fxfwr2v629sk3vuz2mte2ascv57200st599wuusv7jryjgh53rjucaw7jjydclq9asf4sc0ugvhuv9mrxptgjgcacgpgek8nkmdpsuu8pfv6vxs8sqgvgn2g3y95j7ns7jtfzew8l9rqtld6edu6j3wfada4dy2ysqck2g4ztzugw9feng2yw350f66n05ckdq3w5ype9dlh2z5lz2t39v6x3tdf5qa8currdnpw7dppc2ayg85k5ss0g4rpkx5046rj2ns3fqy7rtrh6ztrtdclsx9hvm9fwuvhv8egsqyt32d9926gqu7pq0lqy2y58ycp96u2tt3kcnsmj95mx5s6qv9pssnm5xvurttr48jrxyns2z9wsxg8qmpy458jfc0e98yuq28u7x9e0qg3wny5fqxuwysghp2erhza2gd6329yfjww0pgjpfuqj7fjtjeg8h7h477hw5vn2kdga92qpe8xq6eqzyz9vs0ha6wawdgz2e2s3ax3u3cqf7tklssfqhf4ejntjt8gzezndj8wgw3r7gfjch9227d9aw3znrpa50q686yn9und2yjy",
+]
+
+[secrets]
+# --- plain settings (override appsettings.json for local runs) ---
+DOTNET_ENVIRONMENT  = { default = "Development" }
+PolicyMode          = { default = "AI" }            # AI or Deterministic; AI without a key falls back to Deterministic
+Seq__Url            = { default = "http://localhost:5341" }
+Database__Path      = { default = "./myDatabase.db" }
+AiPolicy__Endpoint  = { default = "https://models.inference.ai.azure.com" }
+AiPolicy__Model     = { default = "gpt-4o-mini" }
+AiPolicy__PromptName = { default = "conservative" }
+
+# --- secrets (age-encrypted; add with `fnox set AiPolicy__ApiKey`) ---

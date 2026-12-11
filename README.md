@@ -45,36 +45,35 @@ For detailed architecture documentation, see [docs/README.md](./docs/README.md).
 
 ### Prerequisites
 
-- **.NET 8.0** or higher
-- **Docker** and **Docker Compose** (for containerized development)
+- **[mise](https://mise.jdx.dev)**: installs the project's tools from `mise.toml`
+  (.NET 10 SDK, [fnox](https://fnox.jdx.dev) for configuration and secrets, `age` for keys)
+- **Docker** and **Docker Compose** (for the containerised stack)
 - **Git**
 
-### Quick Start with Docker
-
-The recommended approach is to use Docker Compose for a fully containerized development environment:
+### First-time setup
 
 ```bash
-docker-compose up
+mise install                                   # .NET 10 SDK, fnox, age
+mkdir -p ~/.config/fnox
+mise x -- age-keygen -o ~/.config/fnox/age.txt # your personal key (keep it private, back it up)
 ```
 
-This will:
-- Build the .NET application with live-reload support
-- Start a **Seq** logging server (accessible at `http://localhost:5341`)
-- Mount your source code for live editing
-- Keep build artifacts in Docker volumes to avoid file lock issues
+To read the project's encrypted secrets, a person with access adds your public key
+(`mise x -- age-keygen -y ~/.config/fnox/age.txt`) to `recipients` in `fnox.toml` and runs
+`fnox reencrypt -p age`. See [Configuration](#configuration).
 
-### Local Development (without Docker)
+### Run it
 
 ```bash
-# Restore dependencies
-dotnet restore
-
-# Build the solution
-dotnet build DissertationProsumerAuctions.sln
-
-# Run the simulation
-dotnet run
+mise run up      # Docker stack: app (dotnet watch) + Seq at http://localhost:5341 + SQLite volume
+mise run run     # or run the simulation directly on the host
+mise run build   # build the solution
+mise tasks       # list all tasks
 ```
+
+The tasks wrap commands in `fnox exec`, which supplies the values from `fnox.toml` as
+environment variables. Without mise activated in your shell, prefix ad-hoc commands with
+`mise x --` (for example `mise x -- dotnet test`).
 
 ## Docker & Docker Compose
 
@@ -104,21 +103,19 @@ The `docker-compose.yml` defines the complete development stack:
 ### Running with Docker Compose
 
 ```bash
-# Start all services
-docker-compose up
-
-# Start in background
-docker-compose up -d
+# Start all services (with fnox values)
+mise run up
 
 # View logs
-docker-compose logs -f prosumer-dev
+docker compose logs -f prosumer-dev
 
 # Stop services
-docker-compose down
+mise run down
 ```
 
-Docker Compose reads `.env` automatically when present. Use `.env.example` as the template
-for local overrides.
+`mise run up` is `fnox exec -- docker compose up --build`, so the values from `fnox.toml`
+(policy mode, AI settings, API key) reach the container. The container's Seq URL and database
+path are fixed in `docker-compose.yml`, because they belong to the Docker network.
 
 ## Project Structure
 
@@ -131,6 +128,9 @@ for local overrides.
 ├── Utils/                  # Utility functions and helpers
 ├── Resources/              # Data files (CSV prices, loads, generation)
 ├── docs/                   # Comprehensive documentation by architecture layer
+├── lib/ActressMas/         # ActressMAS 3.1 framework, vendored source (see its README)
+├── mise.toml               # Toolchain (.NET 10, fnox, age) and tasks
+├── fnox.toml               # Local settings and age-encrypted secrets
 ├── Dockerfile              # Container image definition
 ├── docker-compose.yml      # Development environment orchestration
 └── Program.cs              # Application entry point
@@ -138,55 +138,38 @@ for local overrides.
 
 ## Configuration
 
-Configuration uses a single .NET configuration pipeline with this precedence:
+Configuration uses one .NET configuration pipeline. Later sources override earlier ones:
 
-1. `appsettings.json`
-2. `appsettings.{DOTNET_ENVIRONMENT}.json`
-3. environment variables
-4. .NET user secrets (debug/local development)
+1. `appsettings.json`: shared defaults, committed
+2. `appsettings.{DOTNET_ENVIRONMENT}.json`: optional local overrides, git-ignored
+3. environment variables, normally supplied by **fnox** from `fnox.toml`
 
-Current runtime keys:
+`fnox.toml` holds two kinds of entries, injected by `fnox exec` (the mise tasks do this):
 
-```json
-{
-   "NumberOfProsumers": 1,
-   "Delay": 1500,
-   "Seq": {
-      "Url": "http://localhost:5341"
-   },
-   "Database": {
-      "Path": "./myDatabase.db"
-   },
-   "OpenAI": {
-      "ApiKey": ""
-   }
-}
-```
+- **Plain settings** such as `DOTNET_ENVIRONMENT`, `PolicyMode`, `Seq__Url`, `Database__Path`
+  and the `AiPolicy__*` options, committed in clear text.
+- **Secrets** such as `AiPolicy__ApiKey`, committed **encrypted with age**. They can only be
+  read with a private key whose public key is listed in `recipients`.
 
-Environment variables use .NET nested-key syntax:
-
-```dotenv
-DOTNET_ENVIRONMENT=Development
-Seq__Url=http://localhost:5341
-Database__Path=./myDatabase.db
-```
-
-For local secret storage, use .NET user secrets instead of committing values:
+Environment variables use the .NET nested-key syntax (`AiPolicy__ApiKey` = `AiPolicy:ApiKey`).
 
 ```bash
-dotnet user-secrets set "OpenAI:ApiKey" "sk-your-secret-key"
+fnox set AiPolicy__ApiKey     # add or change a secret (prompts; the value is never echoed)
+fnox check                    # verify everything resolves, printing no values
+fnox get PolicyMode           # read one value
 ```
 
-### Where To Define Each Property
+Without mise activated in your shell, prefix these with `mise x --`.
 
-Quick decision tree:
+### Where to define each property
 
-1. Is the value secret (API key, credential, token)?
-2. If yes and running local `dotnet run`: use .NET User Secrets.
-3. If yes and running Docker/CI: use environment variables (`.env` or pipeline secret store), never committed JSON.
-4. If no and this is a default for everyone: put it in `appsettings.json`.
-5. If no but only for your machine/environment: put it in `appsettings.Development.json` or `.env`.
-6. If the same key exists in multiple places: highest precedence wins (User Secrets > env vars > environment JSON > base JSON).
+1. **A secret** (API key, token, credential)? `fnox set NAME`. It is stored encrypted in `fnox.toml`.
+   Never put secrets in `appsettings*.json` or `docker-compose.yml`.
+2. **A default for everyone**? `appsettings.json`.
+3. **A local run setting shared by the team** (environment, policy mode, endpoints)? A plain value
+   in `fnox.toml`.
+4. **Only for your machine**? `fnox.local.toml` (git-ignored) or `appsettings.Development.json`
+   (git-ignored).
 
 ## Documentation
 
@@ -204,19 +187,19 @@ For in-depth documentation on specific topics, refer to:
 ### Build the Solution
 
 ```bash
-dotnet build DissertationProsumerAuctions.sln
+mise run build
 ```
 
 ### Publish Release Build
 
 ```bash
-dotnet publish DissertationProsumerAuctions.sln
+mise x -- dotnet publish ProsumerAuctionPlatform.csproj -c Release
 ```
 
 ### Watch Mode (Local Development)
 
 ```bash
-dotnet watch run --project DissertationProsumerAuctions.sln
+mise x -- fnox exec -- dotnet watch run --project ProsumerAuctionPlatform.csproj
 ```
 
 ## Logging & Monitoring
@@ -233,23 +216,27 @@ The application uses **Seq** for centralized structured logging:
 
 ```bash
 # Rebuild images without cache
-docker-compose build --no-cache
+docker compose build --no-cache
 
 # Remove all containers and volumes
-docker-compose down -v
+docker compose down -v
 
 # View detailed logs
-docker-compose logs -f prosumer-dev
+docker compose logs -f prosumer-dev
 ```
 
 ### Build Failures
 
 ```bash
 # Clean build artifacts
-dotnet clean DissertationProsumerAuctions.sln
+mise x -- dotnet clean ProsumerAuctionPlatform.sln
 
 # Restore packages
-dotnet restore DissertationProsumerAuctions.sln
+mise x -- dotnet restore ProsumerAuctionPlatform.sln
+
+# Check the toolchain and configuration
+mise doctor
+mise x -- fnox doctor
 ```
 
 ## Research & Citation

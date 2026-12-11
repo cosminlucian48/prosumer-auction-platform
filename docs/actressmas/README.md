@@ -124,7 +124,7 @@ These come from reading the framework source against the current code. See
 | Item | Recommendation |
 |---|---|
 | ActressMAS | **3.1** (latest), vendored as source in `lib/ActressMas/` (done, D1-B) |
-| Target framework | **.NET 10 (LTS, supported to Nov 2028)**. .NET 8 LTS, the current target, went out of support on **10 Nov 2026** |
+| Target framework | **.NET 10 (LTS, supported to Nov 2028)**, adopted 2026-12-11 (D2) |
 | C# | 14 (the .NET 10 default). The framework itself is written in C# 7.3 style and needs nothing newer |
 | Execution mode for experiments | `parallel: false`, `randomOrder: true`, seeded `Random`, and a seeded RNG per agent |
 | Execution mode for demos and scale | `parallel: true`, only after agents are free of shared mutable state |

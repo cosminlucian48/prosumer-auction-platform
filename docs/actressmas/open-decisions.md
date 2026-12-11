@@ -14,7 +14,7 @@ choice + date), then do the follow-ups listed under "When decided".
 | # | Decision | Recommendation | Status |
 |---|---|---|---|
 | D1 | How to consume ActressMAS (v3.0 DLL → v3.1 DLL or vendored source) | Vendor v3.1 source | ✅ B — vendored 3.1 source (2026-12-11) |
-| D2 | .NET target (stay on .NET 8 or move to .NET 10) | .NET 10 LTS (.NET 8 out of support since 10 Nov 2026) | ⬜ Open |
+| D2 | .NET target (stay on .NET 8 or move to .NET 10) | .NET 10 LTS (.NET 8 out of support since 10 Nov 2026) | ✅ A — .NET 10 (2026-12-11) |
 | D3 | Need for distribution / mobile agents (Server, Container, `Move`) | Not needed → ignore | ⬜ Open |
 | D4 | Reproducibility: turn-driven time + deterministic experiment mode | Yes | ⬜ Open |
 | D5 | Message format: string protocol vs typed `record` payloads | Typed records for new protocols | ⬜ Open |
@@ -72,7 +72,13 @@ Package versions are also mixed (`Microsoft.Extensions.AI` 9.5 vs `.AI.OpenAI` 1
 - `docs/actressmas/05-platform-and-versions.md`, `README.md` prerequisites.
 - `global.json`, `ProsumerAuctionPlatform.csproj`, `Dockerfile`, package versions.
 
-**Status:** ⬜ Open — choice: ___ — date: ___
+**Status:** ✅ Decided — choice: **A**, `net10.0` for the app and `lib/ActressMas` — date: 2026-12-11.
+SDK from mise (`mise.toml`, `dotnet = "10"`); `global.json` 10.0.100 with `rollForward: latestFeature`; Docker
+`sdk:10.0` / `runtime:10.0`. Packages aligned on 10.x (`Microsoft.Extensions.*` 10.0.16, `Microsoft.Extensions.AI*`
+10.11.1); `Serilog.AspNetCore` replaced by `Serilog` + `Serilog.Sinks.Console`; unused DependencyInjection and
+UserSecrets packages removed (config and secrets now come from fnox). Native SQLite pinned to
+`SQLitePCLRaw.lib.e_sqlite3` 2.1.14 (CVE-2025-6965). C# 14 features are allowed but not yet a house style.
+Follow-ups above are done.
 
 ---
 
@@ -82,6 +88,8 @@ Package versions are also mixed (`Microsoft.Extensions.AI` 9.5 vs `.AI.OpenAI` 1
 move agents (`Move`, `SaveState`/`LoadState`) and send `"agent@container"` messages. Limitations:
 server binds **127.0.0.1 only**; remote payloads are strings only; serialization uses
 **`BinaryFormatter` (disabled on .NET 8, removed on .NET 9+)**, i.e. it needs source patching (→ D1-B).
+The socket library also calls `Thread.Abort` (`ClientServer/SocketServerLib/AbstractThread.cs`), which throws
+`PlatformNotSupportedException` on .NET Core and later, so that needs patching too (found 2026-12-11 by the .NET 10 build).
 
 **Options.** A. Not needed — single-process simulation (the backend/dashboard talk to it via API/SignalR).
 B. Needed — requires vendored source + `System.Text.Json` serialization + bind-address fix.

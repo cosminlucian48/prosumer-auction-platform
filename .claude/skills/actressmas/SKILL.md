@@ -111,5 +111,4 @@ timers, performative enums, directory facilitator, roles. Build those in user co
 - [ ] Agents terminate (`Stop()`) or the run has a turn horizon.
 - [ ] Code that can throw (parsing, I/O) is caught inside the agent; no self-message loops.
 - [ ] New agent registered in `World`/`Program` and documented under `docs/01-simulation-layer/agents/`.
-- [ ] Built it? The host has only the .NET 10 SDK and `global.json` pins 8.0.x, so a host `dotnet build` fails until D2
-      is decided. Build via Docker (`docker-compose up`), or say it wasn't built. Never claim an unverified build.
+- [ ] Built it with `mise run build` (or `mise x -- dotnet build`)? Never claim an unverified build.

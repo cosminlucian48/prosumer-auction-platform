@@ -47,19 +47,17 @@ services:
       DOTNET_USE_POLLING_FILE_WATCHER: "1"
       # Forces full restart on edits that cannot be hot-reloaded.
       DOTNET_WATCH_RESTART_ON_RUDE_EDIT: "true"
-      # Selects appsettings.{environment}.json overlay at runtime.
+      # Container-network values: fixed here, never taken from the host (fnox's localhost values would be wrong).
+      Seq__Url: "http://seq:80"
+      Database__Path: "/data/myDatabase.db"
+      # The rest come from fnox.toml when started with `mise run up` (= `fnox exec -- docker compose up`).
+      # Defaults apply when compose runs without fnox. Never hard-code the API key here.
       DOTNET_ENVIRONMENT: "${DOTNET_ENVIRONMENT:-Development}"
-      # Seq endpoint in container network.
-      Seq__Url: "${Seq__Url:-http://seq:80}"
-      # SQLite file path in mounted volume.
-      Database__Path: "${Database__Path:-/data/myDatabase.db}"
-      # Policy mode: Deterministic (default) or AI.
       PolicyMode: "${PolicyMode:-Deterministic}"
-      # GitHub Models (or OpenAI-compatible) API key — supply via shell env or a .env file.
-      # Never hard-code the value here.
       AiPolicy__ApiKey: "${AiPolicy__ApiKey:-}"
       AiPolicy__Endpoint: "${AiPolicy__Endpoint:-https://models.inference.ai.azure.com}"
       AiPolicy__Model: "${AiPolicy__Model:-gpt-4o-mini}"
+      AiPolicy__PromptName: "${AiPolicy__PromptName:-conservative}"
     depends_on:
       - sqlite-data
       - seq

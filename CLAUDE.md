@@ -5,13 +5,17 @@ Dissertation project: a multi-agent prosumer energy-trading / auction simulation
 
 ## Build & run
 
-- Solution: `ProsumerAuctionPlatform.sln` → `ProsumerAuctionPlatform.csproj` (`net8.0`, SDK pinned in `global.json`).
-  The README's `DissertationProsumerAuctions.sln` is outdated.
-- Normal workflow is Docker: `docker-compose up` (app in `dotnet watch` + Seq at http://localhost:5341
-  + SQLite volume). The host has only the .NET 10 SDK, so with the 8.0.x pin in `global.json` a host `dotnet build`
-  fails. Build and run via Docker until open decision D2 is made.
-- Config precedence: `appsettings.json` → `appsettings.{DOTNET_ENVIRONMENT}.json` → env vars → user secrets (Debug).
-  Never hard-code secrets (`AiPolicy__ApiKey` comes from env / user secrets).
+- Solution: `ProsumerAuctionPlatform.sln` → `ProsumerAuctionPlatform.csproj` + `lib/ActressMas/ActressMas.csproj`,
+  both `net10.0` (decision D2). `global.json` accepts any 10.0.x SDK.
+- Toolchain via **mise** (`mise.toml`: .NET 10 SDK, fnox, age). mise is not activated in the user's shell, so run
+  commands as `mise run <task>` (`build`, `run`, `up`, `down`, `secrets-check`) or `mise x -- dotnet ...`.
+  A bare `dotnet` may resolve to a different SDK. Docker: `mise run up` (app in `dotnet watch` + Seq at
+  http://localhost:5341 + SQLite volume).
+- Config precedence: `appsettings.json` → `appsettings.{DOTNET_ENVIRONMENT}.json` → env vars. Local values and secrets
+  are env vars supplied by **fnox** from `fnox.toml` (`fnox exec`, used by the mise tasks): plain values in clear
+  text, secrets such as `AiPolicy__ApiKey` age-encrypted. Never hard-code or print secrets; add them with
+  `fnox set NAME` (the user types the value) and verify with `fnox check`. Container-network values (Seq URL,
+  DB path) are fixed in `docker-compose.yml`.
 
 ## Layout
 
