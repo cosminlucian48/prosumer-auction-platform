@@ -1,6 +1,7 @@
 namespace ProsumerAuctionPlatform.Services
 {
     using System.Collections.Generic;
+    using ProsumerAuctionPlatform.Agents.Prosumer.Policy;
     using ProsumerAuctionPlatform.Models;
 
     /// <summary>
@@ -63,10 +64,18 @@ namespace ProsumerAuctionPlatform.Services
         /// </summary>
         string SeqUrl { get; }
 
-        /// <summary>
-        /// Gets the SQLite database path.
-        /// </summary>
+        /// <summary>Gets the SQLite database path.</summary>
         string DbPath { get; }
+
+        /// <summary>
+        /// Gets the policy mode for all prosumer agents in this simulation run.
+        /// </summary>
+        PolicyMode PolicyMode { get; }
+
+        /// <summary>
+        /// Gets the AI policy adapter configuration.
+        /// </summary>
+        AiPolicyOptions AiPolicyOptions { get; }
 
         /// <summary>
         /// Gets startup prosumer definitions with per-prosumer capabilities.

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using ProsumerAuctionPlatform.Agents.Prosumer.Policy;
 using ProsumerAuctionPlatform.Models;
 using System;
 using System.Collections.Generic;
@@ -53,6 +54,23 @@ namespace ProsumerAuctionPlatform.Services
 
         public string DbPath =>
             _configuration.GetValue<string>("Database:Path", "./myDatabase.db")!;
+
+        public PolicyMode PolicyMode =>
+            _configuration.GetValue<PolicyMode>("PolicyMode", PolicyMode.Deterministic);
+
+        public AiPolicyOptions AiPolicyOptions
+        {
+            get
+            {
+                var opts = new AiPolicyOptions();
+                _configuration.GetSection("AiPolicy").Bind(opts);
+                // API key sourced from user secrets / env var only — never appsettings.
+                var apiKey = _configuration.GetValue<string>("AiPolicy:ApiKey");
+                if (!string.IsNullOrWhiteSpace(apiKey))
+                    opts.ApiKey = apiKey;
+                return opts;
+            }
+        }
 
         /// <summary>
         /// Gets the list of prosumer definitions from configuration, applying lazy loading and caching.

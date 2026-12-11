@@ -53,6 +53,13 @@ services:
       Seq__Url: "${Seq__Url:-http://seq:80}"
       # SQLite file path in mounted volume.
       Database__Path: "${Database__Path:-/data/myDatabase.db}"
+      # Policy mode: Deterministic (default) or AI.
+      PolicyMode: "${PolicyMode:-Deterministic}"
+      # GitHub Models (or OpenAI-compatible) API key — supply via shell env or a .env file.
+      # Never hard-code the value here.
+      AiPolicy__ApiKey: "${AiPolicy__ApiKey:-}"
+      AiPolicy__Endpoint: "${AiPolicy__Endpoint:-https://models.inference.ai.azure.com}"
+      AiPolicy__Model: "${AiPolicy__Model:-gpt-4o-mini}"
     depends_on:
       - sqlite-data
       - seq

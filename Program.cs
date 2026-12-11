@@ -5,9 +5,12 @@ using ProsumerAuctionPlatform;
 using ProsumerAuctionPlatform.Agents.Auctions.DutchAuctioneer;
 using ProsumerAuctionPlatform.Agents.EnergyMarket;
 using ProsumerAuctionPlatform.Agents.Prosumer;
+using ProsumerAuctionPlatform.Agents.Prosumer.Policy;
 using ProsumerAuctionPlatform.DatabaseConnections;
 using ProsumerAuctionPlatform.Services;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
+using OpenAI;
 using Serilog;
 
 class Program
@@ -57,12 +60,14 @@ class Program
 
         var prosumerDefinitions = configService.GetProsumerDefinitions();
 
-        
+        // Build the policy service once — shared across all prosumer agents (all run the same mode).
+        IPolicyDecisionService policyService = BuildPolicyService(configService);
+
         var dutchAuctioneerAgent = new DutchAuctioneerAgent(configService.EnergyMarketParticipantsSignUpInterval);
 
         foreach (var prosumer in prosumerDefinitions)
         {
-            var prosumerAgent = new ProsumerAgent(prosumer.Capabilities);
+            var prosumerAgent = new ProsumerAgent(prosumer.Capabilities, policyService);
             world.AddProsumer(
                 prosumerAgent,
                 prosumer.Name,
@@ -76,5 +81,38 @@ class Program
         world.Start();
 
         Log.Information("MAS simulation finished.");
+    }
+
+    private static IPolicyDecisionService BuildPolicyService(IConfigurationService config)
+    {
+        var deterministic = new DeterministicPolicyDecisionService();
+
+        if (config.PolicyMode != PolicyMode.AI)
+        {
+            Log.Information("Policy mode: Deterministic");
+            return deterministic;
+        }
+
+        var opts = config.AiPolicyOptions;
+
+        if (string.IsNullOrWhiteSpace(opts.ApiKey))
+        {
+            Log.Warning(
+                "PolicyMode is AI but AiPolicy:ApiKey is not set — falling back to Deterministic. " +
+                "Supply the key via user secrets (AiPolicy:ApiKey) or the env var AiPolicy__ApiKey.");
+            return deterministic;
+        }
+
+        var openAiClient = new OpenAIClient(
+            new System.ClientModel.ApiKeyCredential(opts.ApiKey),
+            new OpenAIClientOptions { Endpoint = new Uri(opts.Endpoint) });
+
+        IChatClient chatClient = openAiClient
+            .GetChatClient(opts.Model)
+            .AsIChatClient();
+
+        Log.Information("Policy mode: AI — endpoint {Endpoint}, model {Model}", opts.Endpoint, opts.Model);
+
+        return new AiPolicyDecisionService(chatClient, opts, deterministic);
     }
 }
