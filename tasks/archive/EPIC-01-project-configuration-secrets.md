@@ -1,5 +1,7 @@
 # EPIC-01: Project Configuration & Secrets Management
 
+**Status**: Completed (2026-04-16)
+
 ## Summary
 
 Harden the project's configuration layer: upgrade the target framework, introduce

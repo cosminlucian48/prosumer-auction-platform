@@ -1,0 +1,366 @@
+<title>Grid Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f4f6f5;
+    --surface: #ffffff;
+    --surface-2: #e9edea;
+    --ink: #101a17;
+    --muted: #57645d;
+    --border: #d8ded9;
+    --accent: #0e7c86;
+    --accent-ink: #ffffff;
+    --done: #1a7f37;
+    --done-bg: #e6f3e9;
+    --active: #9a6700;
+    --active-bg: #faf1de;
+    --pending: #57606a;
+    --pending-bg: #eef0f1;
+    --placeholder: #6639ba;
+    --placeholder-bg: #f0eafa;
+    --shadow: 0 1px 2px rgba(16, 26, 23, 0.06), 0 4px 16px rgba(16, 26, 23, 0.05);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0c1210;
+      --surface: #131b18;
+      --surface-2: #1a2420;
+      --ink: #e7f0ec;
+      --muted: #93a39b;
+      --border: #263028;
+      --accent: #3ddbc8;
+      --accent-ink: #06201d;
+      --done: #4cc172;
+      --done-bg: #12241a;
+      --active: #e2a336;
+      --active-bg: #26200f;
+      --pending: #a3b0ac;
+      --pending-bg: #1b2320;
+      --placeholder: #b79bee;
+      --placeholder-bg: #201a2e;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 20px rgba(0, 0, 0, 0.35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0c1210;
+    --surface: #131b18;
+    --surface-2: #1a2420;
+    --ink: #e7f0ec;
+    --muted: #93a39b;
+    --border: #263028;
+    --accent: #3ddbc8;
+    --accent-ink: #06201d;
+    --done: #4cc172;
+    --done-bg: #12241a;
+    --active: #e2a336;
+    --active-bg: #26200f;
+    --pending: #a3b0ac;
+    --pending-bg: #1b2320;
+    --placeholder: #b79bee;
+    --placeholder-bg: #201a2e;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 20px rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    padding-inline: max(16px, calc((100vw - 1180px) / 2));
+    padding-block: 28px 64px;
+  }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  h1, h2, h3 { text-wrap: balance; margin: 0; }
+
+  /* ---- header ---- */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 32px;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .header-title { display: flex; flex-direction: column; gap: 6px; }
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.15rem); font-weight: 700; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.92rem; max-width: 56ch; }
+
+  .gauge-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+  .gauge-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); font-family: "IBM Plex Mono", monospace; }
+  .gauge-label b { color: var(--ink); font-weight: 600; }
+  .gauge-track {
+    height: 10px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+  }
+  .gauge-fill { background: var(--done); height: 100%; }
+  .gauge-fill.active-seg { background: var(--active); }
+
+  /* ---- up next ---- */
+  .next-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    margin-bottom: 28px;
+  }
+  .next-panel h2 { font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .next-panel h2 .mono { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+  .next-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .next-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border-radius: 8px;
+    flex-wrap: wrap;
+  }
+  .next-item .id { font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 0.85rem; color: var(--accent); min-width: 64px; }
+  .next-item .title { flex: 1 1 220px; font-size: 0.9rem; }
+  .next-empty { color: var(--muted); font-size: 0.9rem; padding: 6px 2px; }
+
+  /* ---- filters ---- */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chip {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---- epic cards ---- */
+  .epics { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .epic-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .epic-card[hidden] { display: none; }
+  .epic-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .epic-head .mono { font-size: 0.74rem; color: var(--muted); }
+  .epic-head h3 { font-size: 0.97rem; font-weight: 600; margin-top: 2px; }
+  .pill {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+  .pill.Completed { color: var(--done); background: var(--done-bg); }
+  .pill.In-Progress { color: var(--active); background: var(--active-bg); }
+  .pill.Not-Started { color: var(--pending); background: var(--pending-bg); }
+  .pill.Placeholder { color: var(--placeholder); background: var(--placeholder-bg); }
+  .pill.Unknown { color: var(--pending); background: var(--pending-bg); }
+
+  .epic-progress { display: flex; align-items: center; gap: 10px; }
+  .epic-progress .gauge-track { flex: 1; height: 7px; }
+  .epic-progress .frac { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .task-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .task-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: var(--surface-2);
+    flex-wrap: wrap;
+  }
+  .task-row[hidden] { display: none; }
+  .task-row .id { font-family: "IBM Plex Mono", monospace; font-size: 0.78rem; font-weight: 600; color: var(--ink); min-width: 60px; }
+  .task-row .title { flex: 1 1 140px; font-size: 0.83rem; }
+  .task-row .deps { font-family: "IBM Plex Mono", monospace; font-size: 0.68rem; color: var(--muted); }
+  .task-row .pill { font-size: 0.62rem; padding: 2px 7px; }
+  .epic-placeholder-note { color: var(--muted); font-size: 0.83rem; font-style: italic; }
+
+  /* ---- graph panel ---- */
+  .graph-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+  }
+  .graph-panel h2 { font-size: 1rem; margin-bottom: 4px; }
+  .graph-panel .subtitle { margin-bottom: 14px; }
+  .graph-scroll { overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 0.78rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  footer { margin-top: 32px; color: var(--muted); font-size: 0.76rem; font-family: "IBM Plex Mono", monospace; }
+  footer code { background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+</style>
+
+<div class="header">
+  <div class="header-title">
+    <span class="eyebrow">Prosumer Auction Platform &middot; Research Task Board</span>
+    <h1>Grid Control</h1>
+    <p class="subtitle">Generated from <span class="mono">tasks/*.md</span> on <span class="mono" id="generated-at">__GENERATED_AT__</span> — never edited by hand.</p>
+  </div>
+  <div class="gauge-wrap">
+    <div class="gauge-label"><span>Overall completion</span><b class="mono" id="gauge-frac">0 / 0 tasks</b></div>
+    <div class="gauge-track"><div class="gauge-fill" id="gauge-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<section class="next-panel">
+  <h2>Up next <span class="mono">— unblocked, not started</span></h2>
+  <ul class="next-list" id="next-list"></ul>
+</section>
+
+<div class="filters" id="filters" role="group" aria-label="Filter by status"></div>
+
+<section class="epics" id="epics"></section>
+
+<section class="graph-panel">
+  <h2>Dependency graph</h2>
+  <p class="subtitle">Arrows point from a prerequisite task to what it unblocks.</p>
+  <div class="graph-scroll">
+    <pre class="mermaid">
+__MERMAID__
+    </pre>
+  </div>
+  <div class="legend">
+    <span><i class="swatch" style="background:var(--done)"></i>Completed</span>
+    <span><i class="swatch" style="background:var(--active)"></i>In progress</span>
+    <span><i class="swatch" style="background:var(--pending)"></i>Not started</span>
+    <span><i class="swatch" style="background:var(--placeholder)"></i>Placeholder</span>
+  </div>
+</section>
+
+<footer>Source of truth: individual <code>EPIC-*.md</code> / <code>TASK-*.md</code> files. Regenerate with <code>python3 tasks/scripts/parse_tasks.py</code>, then republish this page.</footer>
+
+<script>
+  const BOARD = __BOARD_JSON__;
+
+  const STATUSES = ["Completed", "In Progress", "Not Started", "Placeholder"];
+  const cls = (s) => s.replace(/\s+/g, "-");
+
+  function taskById(id) { return BOARD.tasks.find(t => t.id === id); }
+
+  function renderGauge() {
+    const total = BOARD.tasks.length;
+    const done = BOARD.tasks.filter(t => t.status === "Completed").length;
+    const active = BOARD.tasks.filter(t => t.status === "In Progress").length;
+    document.getElementById("gauge-frac").textContent = `${done} / ${total} tasks`;
+    const fill = document.getElementById("gauge-fill");
+    fill.style.width = total ? `${((done + active) / total) * 100}%` : "0%";
+    if (active && !done) fill.classList.add("active-seg");
+  }
+
+  function renderNext() {
+    const list = document.getElementById("next-list");
+    if (!BOARD.ready.length) {
+      list.innerHTML = '<li class="next-empty">Nothing is unblocked right now — every remaining task is waiting on a dependency.</li>';
+      return;
+    }
+    list.innerHTML = BOARD.ready.map(id => {
+      const t = taskById(id);
+      return `<li class="next-item">
+        <span class="id">${t.id}</span>
+        <span class="title">${t.title}</span>
+        <span class="mono deps">${t.epic}</span>
+        <span class="pill" style="color:var(--muted);background:var(--surface-2)">${t.priority} priority</span>
+      </li>`;
+    }).join("");
+  }
+
+  function renderFilters() {
+    const wrap = document.getElementById("filters");
+    const counts = Object.fromEntries(STATUSES.map(s => [s, BOARD.tasks.filter(t => t.status === s).length]));
+    const chips = ["All", ...STATUSES];
+    wrap.innerHTML = chips.map(s =>
+      `<button class="chip" data-status="${s}" aria-pressed="${s === "All"}">${s}${s === "All" ? "" : ` (${counts[s] || 0})`}</button>`
+    ).join("");
+    wrap.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      wrap.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", "false"));
+      btn.setAttribute("aria-pressed", "true");
+      applyFilter(btn.dataset.status);
+    });
+  }
+
+  function applyFilter(status) {
+    document.querySelectorAll(".task-row").forEach(row => {
+      row.hidden = !(status === "All" || row.dataset.status === status);
+    });
+    document.querySelectorAll(".epic-card").forEach(card => {
+      const anyVisible = card.querySelectorAll(".task-row:not([hidden])").length > 0;
+      card.hidden = status !== "All" && !anyVisible;
+    });
+  }
+
+  function renderEpics() {
+    const wrap = document.getElementById("epics");
+    wrap.innerHTML = BOARD.epics.map(e => {
+      const tasks = BOARD.tasks.filter(t => t.epic === e.id);
+      const done = tasks.filter(t => t.status === "Completed").length;
+      const pct = tasks.length ? (done / tasks.length) * 100 : (e.status === "Completed" ? 100 : 0);
+      const taskRows = tasks.length
+        ? tasks.map(t => `<li class="task-row" data-status="${t.status}">
+            <span class="id">${t.id}</span>
+            <span class="title">${t.title}</span>
+            ${t.depends_on.length ? `<span class="deps">needs ${t.depends_on.join(", ")}</span>` : ""}
+            <span class="pill ${cls(t.status)}">${t.status}</span>
+          </li>`).join("")
+        : `<li class="epic-placeholder-note">No tasks scoped yet.</li>`;
+      return `<article class="epic-card" data-task-count="${tasks.length}">
+        <div class="epic-head">
+          <div>
+            <div class="mono">${e.id}</div>
+            <h3>${e.title}</h3>
+          </div>
+          <span class="pill ${cls(e.status)}">${e.status}</span>
+        </div>
+        <div class="epic-progress">
+          <div class="gauge-track"><div class="gauge-fill" style="width:${pct}%"></div></div>
+          <span class="frac">${done}/${tasks.length}</span>
+        </div>
+        <ul class="task-list">${taskRows}</ul>
+      </article>`;
+    }).join("");
+  }
+
+  renderGauge();
+  renderNext();
+  renderFilters();
+  renderEpics();
+</script>

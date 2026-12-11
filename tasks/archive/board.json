@@ -1,0 +1,309 @@
+{
+  "epics": [
+    {
+      "id": "EPIC-01",
+      "title": "Project Configuration & Secrets Management",
+      "status": "Completed",
+      "status_date": "2026-04-16",
+      "priority": "Unknown",
+      "depends_on": [],
+      "file": "EPIC-01-project-configuration-secrets.md"
+    },
+    {
+      "id": "EPIC-02",
+      "title": "Modular Prosumer Architecture",
+      "status": "Completed",
+      "status_date": "2026-04-17",
+      "priority": "Unknown",
+      "depends_on": [],
+      "file": "EPIC-02-modular-prosumer-architecture.md"
+    },
+    {
+      "id": "EPIC-03",
+      "title": "Agentic Policy Scaffolding (Deterministic vs AI)",
+      "status": "In Progress",
+      "status_date": null,
+      "priority": "High",
+      "depends_on": [
+        "EPIC-02"
+      ],
+      "file": "EPIC-03-agentic-policy-scaffolding.md"
+    },
+    {
+      "id": "EPIC-04",
+      "title": "Auction Engine \u2014 Multi-Format Auctions",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "High",
+      "depends_on": [
+        "EPIC-03",
+        "EPIC-02"
+      ],
+      "file": "EPIC-04-auction-engine.md"
+    },
+    {
+      "id": "EPIC-05",
+      "title": "Virtual Power Plant (VPP) Aggregation",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Medium",
+      "depends_on": [
+        "EPIC-02",
+        "EPIC-04"
+      ],
+      "file": "EPIC-05-virtual-power-plant.md"
+    },
+    {
+      "id": "EPIC-06",
+      "title": "Grid Modeling & Network Constraints",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Low",
+      "depends_on": [
+        "EPIC-02",
+        "EPIC-04"
+      ],
+      "file": "EPIC-06-grid-modeling.md"
+    },
+    {
+      "id": "EPIC-07",
+      "title": "Real Energy Market Integration",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Low",
+      "depends_on": [
+        "EPIC-01"
+      ],
+      "file": "EPIC-07-real-energy-market-integration.md"
+    },
+    {
+      "id": "EPIC-08",
+      "title": "Backend API & Data Services Layer",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Medium",
+      "depends_on": [
+        "EPIC-01",
+        "EPIC-02"
+      ],
+      "file": "EPIC-08-backend-api-layer.md"
+    },
+    {
+      "id": "EPIC-09",
+      "title": "Web Dashboard & Visualisations",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Medium",
+      "depends_on": [
+        "EPIC-08"
+      ],
+      "file": "EPIC-09-web-dashboard.md"
+    },
+    {
+      "id": "EPIC-10",
+      "title": "Forecasting & Predictive Scheduling",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Low",
+      "depends_on": [
+        "EPIC-02",
+        "EPIC-07"
+      ],
+      "file": "EPIC-10-forecasting-scheduling.md"
+    },
+    {
+      "id": "EPIC-11",
+      "title": "Demand Response & Smart Load Management",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Low",
+      "depends_on": [
+        "EPIC-02",
+        "EPIC-04"
+      ],
+      "file": "EPIC-11-demand-response.md"
+    },
+    {
+      "id": "EPIC-12",
+      "title": "Observability, Metrics & Simulation Analytics",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Medium",
+      "depends_on": [
+        "EPIC-01",
+        "EPIC-08"
+      ],
+      "file": "EPIC-12-observability-analytics.md"
+    },
+    {
+      "id": "EPIC-13",
+      "title": "Dynamic World Composition & Runtime Lifecycle",
+      "status": "Placeholder",
+      "status_date": null,
+      "priority": "Medium",
+      "depends_on": [
+        "EPIC-02"
+      ],
+      "file": "EPIC-13-dynamic-world-composition.md"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "title": "Dynamic Capability-Based Readiness",
+      "epic": "EPIC-02",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "status_date": "2026-04-16",
+      "depends_on": [],
+      "file": "TASK-01-dynamic-capability-readiness.md"
+    },
+    {
+      "id": "TASK-02",
+      "title": "Role Endpoint Registration",
+      "epic": "EPIC-02",
+      "priority": "High",
+      "complexity": "High",
+      "status": "Completed",
+      "status_date": "2026-04-16",
+      "depends_on": [
+        "TASK-01",
+        "TASK-04"
+      ],
+      "file": "TASK-02-role-endpoint-registration.md"
+    },
+    {
+      "id": "TASK-03",
+      "title": "Pluggable Settlement Strategy Chain",
+      "epic": "EPIC-02",
+      "priority": "Medium",
+      "complexity": "High",
+      "status": "Completed",
+      "status_date": "2026-04-16",
+      "depends_on": [
+        "TASK-01",
+        "TASK-02"
+      ],
+      "file": "TASK-03-pluggable-settlement-strategy.md"
+    },
+    {
+      "id": "TASK-04",
+      "title": "MessageTypes Domain Grouping",
+      "epic": "EPIC-02",
+      "priority": "Medium",
+      "complexity": "Low",
+      "status": "Completed",
+      "status_date": "2026-04-16",
+      "depends_on": [],
+      "file": "TASK-04-messagetypes-domain-grouping.md"
+    },
+    {
+      "id": "TASK-05",
+      "title": "World Configuration-Driven Composition",
+      "epic": "EPIC-02",
+      "priority": "Low",
+      "complexity": "Low",
+      "status": "Completed",
+      "status_date": "2026-04-16",
+      "depends_on": [
+        "TASK-01",
+        "TASK-07"
+      ],
+      "file": "TASK-05-world-configuration-driven-composition.md"
+    },
+    {
+      "id": "TASK-06",
+      "title": "Upgrade Target Framework to .NET 8",
+      "epic": "EPIC-01",
+      "priority": "Medium",
+      "complexity": "Low",
+      "status": "Completed",
+      "status_date": "2026-04-14",
+      "depends_on": [],
+      "file": "TASK-06-dotnet-framework-upgrade.md"
+    },
+    {
+      "id": "TASK-07",
+      "title": "Prosumer Capability Configuration in appsettings",
+      "epic": "EPIC-01",
+      "priority": "Medium",
+      "complexity": "Medium",
+      "status": "Completed",
+      "status_date": "2026-04-16",
+      "depends_on": [
+        "TASK-01"
+      ],
+      "file": "TASK-07-prosumer-capability-configuration.md"
+    },
+    {
+      "id": "TASK-08",
+      "title": "Secrets & Environment Variable Hardening",
+      "epic": "EPIC-01",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "status_date": "2026-04-14",
+      "depends_on": [],
+      "file": "TASK-08-secrets-configuration-management.md"
+    },
+    {
+      "id": "TASK-09",
+      "title": "Policy Interface + Deterministic Baseline Extraction",
+      "epic": "EPIC-03",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "status_date": "2026-04-17",
+      "depends_on": [
+        "TASK-03"
+      ],
+      "file": "TASK-09-policy-interface-and-baseline.md"
+    },
+    {
+      "id": "TASK-10",
+      "title": "Policy Guardrails & Deterministic Fallback",
+      "epic": "EPIC-03",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Completed",
+      "status_date": "2026-06-08",
+      "depends_on": [
+        "TASK-09"
+      ],
+      "file": "TASK-10-policy-guardrails-fallback.md"
+    },
+    {
+      "id": "TASK-11",
+      "title": "AI Policy Adapter (Provider-Agnostic)",
+      "epic": "EPIC-03",
+      "priority": "Medium",
+      "complexity": "High",
+      "status": "Completed",
+      "status_date": "2026-06-11",
+      "depends_on": [
+        "TASK-09",
+        "TASK-10"
+      ],
+      "file": "TASK-11-ai-policy-adapter.md"
+    },
+    {
+      "id": "TASK-12",
+      "title": "Experiment Runner & Decision Trace Metrics",
+      "epic": "EPIC-03",
+      "priority": "High",
+      "complexity": "Medium",
+      "status": "Not Started",
+      "status_date": null,
+      "depends_on": [
+        "TASK-09",
+        "TASK-10"
+      ],
+      "file": "TASK-12-policy-experiment-runner.md"
+    }
+  ],
+  "ready": [
+    "TASK-12"
+  ],
+  "warnings": []
+}
