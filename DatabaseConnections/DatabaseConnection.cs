@@ -17,7 +17,7 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
     /// </summary>
     public class DatabaseConnection : IDatabaseConnection
     {
-        private static DatabaseConnection _instance;
+        private static DatabaseConnection? _instance;
         private static string _configuredDatabasePath = Path.Combine(AppContext.BaseDirectory, "myDatabase.db");
         private SQLiteAsyncConnection _database;
 
@@ -111,11 +111,7 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
         {
             get
             {
-                if (_instance == null)
-                {
-                    _instance = new DatabaseConnection();
-                }
-                return _instance;
+                return _instance ??= new DatabaseConnection();
             }
         }
 

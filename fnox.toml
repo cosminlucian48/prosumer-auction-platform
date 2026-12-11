@@ -4,7 +4,7 @@
 #
 # Plain values are committed as-is. Secrets are age-encrypted: anyone whose public key is in
 # `recipients` can decrypt them with their private key (default: ~/.config/fnox/age.txt).
-#   Add or change a secret:   fnox set AiPolicy__ApiKey      (prompts, value never echoed)
+#   Add or change a secret:   fnox set NAME                  (prompts, value never echoed)
 #   Check everything:         fnox check                     (prints no values)
 #   Add a person or CI key:   add its public key below, then `fnox reencrypt -p age`
 # Personal overrides go in fnox.local.toml (git-ignored).
@@ -20,12 +20,8 @@ recipients = [
 
 [secrets]
 # --- plain settings (override appsettings.json for local runs) ---
-DOTNET_ENVIRONMENT  = { default = "Development" }
-PolicyMode          = { default = "AI" }            # AI or Deterministic; AI without a key falls back to Deterministic
-Seq__Url            = { default = "http://localhost:5341" }
-Database__Path      = { default = "./myDatabase.db" }
-AiPolicy__Endpoint  = { default = "https://models.inference.ai.azure.com" }
-AiPolicy__Model     = { default = "gpt-4o-mini" }
-AiPolicy__PromptName = { default = "conservative" }
+DOTNET_ENVIRONMENT = { default = "Development" }
+Seq__Url           = { default = "http://localhost:5341" }
+Database__Path     = { default = "./myDatabase.db" }
 
-# --- secrets (age-encrypted; add with `fnox set AiPolicy__ApiKey`) ---
+# --- secrets (age-encrypted; add with `fnox set NAME`). None are needed yet. ---

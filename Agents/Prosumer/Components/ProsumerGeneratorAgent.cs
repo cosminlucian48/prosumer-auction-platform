@@ -1,33 +1,19 @@
+using System.Linq;
 using ProsumerAuctionPlatform.Constants;
 using ProsumerAuctionPlatform.DatabaseConnections;
-using System;
-using System.Linq;
 
 namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
 {
+    /// <summary>Reports the prosumer's generation for each tick (table ProsumerGeneration).</summary>
     internal sealed class ProsumerGeneratorAgent : ProsumerReadingAgent
     {
         public ProsumerGeneratorAgent(string prosumerName) : base(prosumerName) { }
 
-        protected override string Role => AgentRoles.Generator;
+        protected override string ReadingType => MessageTypes.Readings.Generation;
 
-        protected override void ReadAndSendUpdate(string timestamp)
-        {
-            try
-            {
-                var results = DatabaseConnection.Instance
-                    .GetProsumerGenerationByIdAsync(ProsumerId, timestamp)
-                    .GetAwaiter().GetResult();
-
-                var response = results.FirstOrDefault();
-                if (response == null) return;
-
-                Send(ProsumerName, $"{MessageTypes.Readings.GenerationUpdate} {response.GenerationRate}");
-            }
-            catch (Exception ex)
-            {
-                MasLog.Event(this, "error", ex.Message);
-            }
-        }
+        protected override double? Read(string slotTime) =>
+            DatabaseConnection.Instance.GetProsumerGenerationByIdAsync(ProsumerId, slotTime)
+                .GetAwaiter().GetResult()
+                .FirstOrDefault()?.GenerationRate;
     }
 }

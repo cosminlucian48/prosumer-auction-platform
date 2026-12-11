@@ -1,84 +1,67 @@
+using System.Collections.Generic;
 using ActressMas;
-using ProsumerAuctionPlatform.Agents.EnergyMarket;
+using ProsumerAuctionPlatform.Agents.Grid;
 using ProsumerAuctionPlatform.Agents.Prosumer;
 using ProsumerAuctionPlatform.Agents.Prosumer.Components;
 using ProsumerAuctionPlatform.Agents.Support;
 using ProsumerAuctionPlatform.Constants;
-using ProsumerAuctionPlatform.Models;
-using System;
+using ProsumerAuctionPlatform.Services;
 
 namespace ProsumerAuctionPlatform
 {
-    internal class World : EnvironmentMas
+    /// <summary>
+    /// The simulation environment: the grid, the clock and every prosumer with its component agents.
+    /// Runs sequentially in insertion order, so a run is deterministic. The run lasts all ticks plus
+    /// a few extra turns for the last messages to arrive, then logs the summaries.
+    /// </summary>
+    internal sealed class World : EnvironmentMas
     {
-        private readonly double _batteryInitialStateOfChargePercent;
-        private readonly double _batteryMaximumCapacity;
-        private readonly double _batteryChargingEfficiency;
-        private readonly double _batteryDischargingEfficiency;
+        private const int DrainTurns = 10;
 
-        public World(
-            int numberOfTurns = 0,
-            int delayAfterTurn = 0,
-            bool randomOrder = true,
-            Random rand = null,
-            bool parallel = true,
-            double batteryInitialStateOfChargePercent = 0.5,
-            double batteryMaximumCapacity = 15.0,
-            double batteryChargingEfficiency = 1.0,
-            double batteryDischargingEfficiency = 1.0)
-            : base(numberOfTurns, delayAfterTurn, randomOrder, rand, parallel)
+        private readonly int _totalTicks;
+        private readonly GridAgent _grid;
+        private readonly List<ProsumerAgent> _prosumers = new();
+
+        public World(SimulationSettings settings)
+            : base(
+                noTurns: settings.TotalTicks + DrainTurns,
+                delayAfterTurn: settings.Simulation.DelayAfterTurnMs,
+                randomOrder: false,
+                parallel: false)
         {
-            _batteryInitialStateOfChargePercent = batteryInitialStateOfChargePercent;
-            _batteryMaximumCapacity = batteryMaximumCapacity;
-            _batteryChargingEfficiency = batteryChargingEfficiency;
-            _batteryDischargingEfficiency = batteryDischargingEfficiency;
+            _totalTicks = settings.TotalTicks;
 
-            var energyMarketAgent = new EnergyMarketAgent();
-            Add(energyMarketAgent, AgentNames.EnergyMarket);
+            _grid = new GridAgent(settings.Prosumers.Count, settings.Simulation.FeedInPriceFactor);
+            Add(_grid, AgentNames.Grid);
+            Add(new TickAgent(settings.TotalTicks), AgentNames.Tick);
 
-            var tickAgent = new TickAgent();
-            Add(tickAgent, AgentNames.Tick);
-        }
-        public void AddProsumer(
-            Agent prosumer,
-            string prosumerName,
-            ProsumerCapabilities capabilities,
-            ProsumerBatteryOverrides? batteryOverrides = null)
-        {
-            base.Add(prosumer, prosumerName);
-
-            if (capabilities.HasLoad)
-            {
-                var loadAgent = new ProsumerLoadAgent(prosumerName);
-                base.Add(loadAgent, AgentNames.GetLoadName(prosumerName));
-            }
-
-            if (capabilities.HasGenerator)
-            {
-                var generatorAgent = new ProsumerGeneratorAgent(prosumerName);
-                base.Add(generatorAgent, AgentNames.GetGeneratorName(prosumerName));
-            }
-
-            if (capabilities.HasBattery)
-            {
-                double initialStateOfChargePercent = batteryOverrides?.InitialStateOfChargePercent ?? _batteryInitialStateOfChargePercent;
-                double maximumCapacity = batteryOverrides?.MaximumCapacity ?? _batteryMaximumCapacity;
-                double chargingEfficiency = batteryOverrides?.ChargingEfficiency ?? _batteryChargingEfficiency;
-                double dischargingEfficiency = batteryOverrides?.DischargingEfficiency ?? _batteryDischargingEfficiency;
-
-                var batteryAgent = new ProsumerBatteryAgent(
-                    prosumerName,
-                    initialStateOfChargePercent,
-                    maximumCapacity,
-                    chargingEfficiency,
-                    dischargingEfficiency);
-                base.Add(batteryAgent, AgentNames.GetBatteryName(prosumerName));
-            }
+            foreach (var prosumer in settings.Prosumers)
+                AddProsumer(prosumer, settings.Battery);
         }
 
-        public void Add(Agent agent, string agentName)
+        private void AddProsumer(ProsumerSettings prosumer, BatterySettings batteryDefaults)
         {
-            base.Add(agent, agentName);
+            var agent = new ProsumerAgent(prosumer.Capabilities);
+            _prosumers.Add(agent);
+            Add(agent, prosumer.Name);
+
+            if (prosumer.Capabilities.HasLoad)
+                Add(new ProsumerLoadAgent(prosumer.Name), AgentNames.GetLoadName(prosumer.Name));
+
+            if (prosumer.Capabilities.HasGenerator)
+                Add(new ProsumerGeneratorAgent(prosumer.Name), AgentNames.GetGeneratorName(prosumer.Name));
+
+            if (prosumer.Capabilities.HasBattery)
+                Add(new ProsumerBatteryAgent(prosumer.Name, prosumer.BatteryFor(batteryDefaults)),
+                    AgentNames.GetBatteryName(prosumer.Name));
+        }
+
+        public override void SimulationFinished()
+        {
+            foreach (var prosumer in _prosumers)
+                prosumer.LogSummary();
+
+            _grid.LogSummary(_totalTicks);
         }
     }
 }

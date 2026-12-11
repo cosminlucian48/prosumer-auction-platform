@@ -1,43 +1,46 @@
 namespace ProsumerAuctionPlatform.Constants
 {
     /// <summary>
-    /// Constants for message types used in agent communication, grouped by domain.
+    /// Message actions. A message is <c>"action tick value..."</c>: every message after <c>tick</c>
+    /// carries the tick it belongs to. Numbers use <see cref="System.Globalization.CultureInfo.InvariantCulture"/>
+    /// (see <see cref="Utils.Num"/>). The protocol is described in docs/simulation/README.md.
     /// </summary>
     public static class MessageTypes
     {
-        /// <summary>Simulation lifecycle messages (tick broadcasts, component readiness, startup signals).</summary>
-        public static class Lifecycle
-        {
-            public const string Tick           = "tick";
-            public const string ComponentReady = "component_ready";
-            public const string ProsumerStart  = "prosumer_start";
-            public const string NetEnergyReady = "net_energy_ready";
-            public const string Started        = "started";
-        }
+        /// <summary><c>tick n</c>: TickAgent → everyone, once per turn.</summary>
+        public const string Tick = "tick";
 
-        /// <summary>Energy market messages (price broadcasts, prosumer discovery).</summary>
-        public static class Market
-        {
-            public const string FindProsumers     = "find_prosumers";
-            public const string EnergyMarketPrice = "energy_market_price";
-        }
-
-        /// <summary>Battery component messages (prosumer ↔ battery agent).</summary>
-        public static class Battery
-        {
-            public const string BatterySOC             = "battery_soc";
-            public const string StoreEnergy            = "store";
-            public const string EnergyStored           = "energy_stored";
-            public const string ConsumeEnergy          = "consume";
-            public const string EnergyConsumed         = "energy_consumed";
-            public const string BatteryMaximumCapacity = "battery_maximum_capacity";
-        }
-
-        /// <summary>Energy reading messages (component agents → prosumer agent).</summary>
+        /// <summary>Readings, component agents → their prosumer.</summary>
         public static class Readings
         {
-            public const string LoadUpdate       = "load_update";
-            public const string GenerationUpdate = "generation_update";
+            /// <summary><c>load n kWh</c></summary>
+            public const string Load = "load";
+
+            /// <summary><c>generation n kWh</c></summary>
+            public const string Generation = "generation";
+        }
+
+        /// <summary>Prosumer ↔ its battery agent.</summary>
+        public static class Battery
+        {
+            /// <summary><c>charge n kWh</c>: store up to this much surplus.</summary>
+            public const string Charge = "charge";
+
+            /// <summary><c>charged n acceptedKWh socKWh</c>: surplus energy actually taken.</summary>
+            public const string Charged = "charged";
+
+            /// <summary><c>discharge n kWh</c>: deliver up to this much.</summary>
+            public const string Discharge = "discharge";
+
+            /// <summary><c>discharged n deliveredKWh socKWh</c>: energy actually delivered.</summary>
+            public const string Discharged = "discharged";
+        }
+
+        /// <summary>Prosumer → grid.</summary>
+        public static class Grid
+        {
+            /// <summary><c>grid_exchange n importKWh exportKWh</c>: the prosumer's settled exchange for tick n.</summary>
+            public const string Exchange = "grid_exchange";
         }
     }
 }

@@ -1,118 +1,67 @@
 using System;
-using System.Linq;
+using System.Globalization;
 
 namespace ProsumerAuctionPlatform
 {
-    public class Utils
+    public static class Utils
     {
         public static readonly Guid CorrelationId = Guid.NewGuid();
-        
 
-        [Obsolete("Use TryParseMessage for safer parsing with error handling")]
-        public static void ParseMessage(string content, out string action, out string parameters)
-        {
-            if (!TryParseMessage(content, out action, out parameters))
-            {
-                action = string.Empty;
-                parameters = string.Empty;
-            }
-        }
+        /// <summary>Length of one tick, which is one row of the 15-minute data in the database.</summary>
+        public const int MinutesPerTick = 15;
 
-        public static bool TryParseMessage(string content, out string action, out string parameters)
+        /// <summary>Ticks per simulated day (96 for 15-minute slots).</summary>
+        public const int TicksPerDay = 24 * 60 / MinutesPerTick;
+
+        /// <summary>
+        /// The database time key for a tick, e.g. tick 1 → "12:15:00 AM". The data covers one day,
+        /// so tick 96 maps back to "12:00:00 AM".
+        /// </summary>
+        public static string SlotTime(int tick) =>
+            DateTime.MinValue.AddMinutes((tick % TicksPerDay) * MinutesPerTick)
+                .ToString("hh:mm:ss tt", CultureInfo.InvariantCulture);
+
+        /// <summary>Formats a number for a message, independent of the machine's culture.</summary>
+        public static string Num(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+
+        /// <summary>Splits <c>"action p1 p2..."</c> into the action and the parameter string.</summary>
+        public static bool TryParseMessage(string? content, out string action, out string parameters)
         {
             action = string.Empty;
             parameters = string.Empty;
 
             if (string.IsNullOrWhiteSpace(content))
-            {
                 return false;
-            }
 
-            try
-            {
-                string[] parts = content.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                
-                if (parts.Length == 0)
-                {
-                    return false;
-                }
-
-                action = parts[0];
-                
-                if (parts.Length > 1)
-                {
-                    parameters = string.Join(" ", parts.Skip(1));
-                }
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Serilog.Log.Error(ex, "Error parsing message content: {Content}", content);
-                return false;
-            }
+            string[] parts = content.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            action = parts[0];
+            parameters = parts.Length > 1 ? parts[1].Trim() : string.Empty;
+            return true;
         }
 
         /// <summary>
-        /// Parses a tick message to extract tick index and simulation time.
-        /// Expected format: "tick {tickIndex} {timestamp}"
-        /// Example: "tick 15 12:15:00 AM"
+        /// Parses parameters of the form <c>"tick v1 v2..."</c>, requiring exactly
+        /// <paramref name="valueCount"/> numbers after the tick.
         /// </summary>
-        /// <param name="content">The tick message content (parameters part after "tick" action).</param>
-        /// <param name="tickIndex">The parsed tick index (0-based, represents minutes).</param>
-        /// <param name="simulationTime">The parsed simulation time as DateTime.</param>
-        /// <returns>True if parsing was successful, false otherwise.</returns>
-        public static bool TryParseTickMessage(string content, out int tickIndex, out DateTime simulationTime)
+        public static bool TryParseTickValues(string parameters, int valueCount, out int tick, out double[] values)
         {
-            tickIndex = 0;
-            simulationTime = DateTime.MinValue;
+            values = new double[valueCount];
+            string[] parts = parameters.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            if (string.IsNullOrWhiteSpace(content))
+            if (parts.Length != valueCount + 1 ||
+                !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out tick))
             {
+                tick = 0;
                 return false;
             }
 
-            try
+            for (int i = 0; i < valueCount; i++)
             {
-                // Parse format: "{tickIndex} {timestamp}"
-                // Example: "15 12:15:00 AM"
-                string[] parts = content.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                
-                if (parts.Length < 2)
-                {
+                if (!double.TryParse(parts[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]))
                     return false;
-                }
-
-                // Parse tick index (first part)
-                if (!int.TryParse(parts[0], out tickIndex))
-                {
-                    return false;
-                }
-
-                // Parse timestamp (remaining parts - could be "12:15:00 AM" or "12:15:00 PM")
-                string timestampStr = string.Join(" ", parts.Skip(1));
-                
-                // Try parsing with common time formats
-                if (DateTime.TryParseExact(timestampStr, "hh:mm:ss tt", System.Globalization.CultureInfo.InvariantCulture, 
-                    System.Globalization.DateTimeStyles.None, out simulationTime))
-                {
-                    return true;
-                }
-
-                // Fallback to general parsing
-                if (DateTime.TryParse(timestampStr, out simulationTime))
-                {
-                    return true;
-                }
-
-                return false;
             }
-            catch (Exception ex)
-            {
-                Serilog.Log.Error(ex, "Error parsing tick message content: {Content}", content);
-                return false;
-            }
+
+            return true;
         }
-        
     }
 }
