@@ -10,9 +10,9 @@ tooling: [ADR-003](../adr/ADR-003-mise-and-fnox.md).
 
 | Where | What | Why there |
 |---|---|---|
-| `appsettings.json` | **The model**: `Simulation`, `Battery`, `Prosumers` | What is simulated; structured and versioned with the code |
+| `appsettings.json` | **The model**: `Simulation`, `Battery`, `Prosumers`; and the run's labels: `Run` | What is simulated; structured and versioned with the code |
 | `fnox.toml` | **The environment**: `DOTNET_ENVIRONMENT`, `Seq__Url`, `Database__Path`, secrets | Where and how it runs; injected as environment variables by the mise tasks |
-| `docker-compose.yml` | Container values: `Seq__Url` = `http://seq:80`, `Database__Path` = `/src/data/gecad-community.db` | Defined by the Compose setup itself |
+| `docker-compose.yml` | Container values: `Seq__Url` = `http://seq:80`, `Database__Path` = `/src/data/gecad-community.db`, `Run__OutputFolder` empty | Defined by the Compose setup itself |
 | Code defaults | A default for every key (`http://localhost:5341`, `./data/gecad-community.db`, …) | A plain `dotnet run` or a debugger works without fnox |
 | `fnox.local.toml` | Personal overrides (git-ignored) | Only your machine |
 
@@ -25,8 +25,12 @@ syntax: `Simulation__Days=2` sets `Simulation:Days`.
 | Key | Default | Meaning |
 |---|---|---|
 | `Simulation:Days` | 1 | Length of the run (× 96 ticks) |
+| `Simulation:Mechanism` | `baseline` | How households are coordinated; only `baseline` exists so far |
 | `Simulation:DelayAfterTurnMs` | 0 | Real-time pause per turn, only to watch a run |
 | `Simulation:HouseholdIds`, `Prosumers`, `Battery` | — | Which households and batteries; see [community.md](community.md#configuration) |
+| `Run:Scenario` | `normal-day` | Label; the experiment in MLflow. Letters, digits, `-` and `_` |
+| `Run:Name` | empty = the mechanism | Label; part of the run folder's name. Letters, digits, `-` and `_` |
+| `Run:OutputFolder` | `./runs` | Where run folders go; empty = don't write them |
 | `Seq:Url` | `http://localhost:5341` | Log sink |
 | `Database:Path` | `./data/gecad-community.db` | Simulation database |
 

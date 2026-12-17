@@ -244,3 +244,9 @@ actress-mas-docs/
 # Local docs site (mise run docs)
 /.docs-site/
 /.cache/
+
+# Simulation results (Run:OutputFolder)
+/runs/
+
+# macOS folder settings
+.DS_Store

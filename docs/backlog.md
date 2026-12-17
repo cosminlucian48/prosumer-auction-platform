@@ -19,8 +19,8 @@ research question has to be chosen for this phase.
 | Step | Status | Done when |
 |---|---|---|
 | 1. Data correctness | ✅ Done 2026-12-17 | A 250-household day matches the reference model exactly |
-| [2. Results in MLflow](#step-2-results-in-mlflow) | 🔵 Ongoing | Two runs can be compared in MLflow |
-| [3. Market price and central optimum](#step-3-market-price-and-central-optimum) | ⚪ Planned | The largest possible gain over the baseline is known |
+| 2. [Results in MLflow](features/results.md) | ✅ Done 2026-12-17 | Two runs can be compared in MLflow |
+| [3. Market price and central optimum](#step-3-market-price-and-central-optimum) | 🟡 Next | The largest possible gain over the baseline is known |
 | [4. Option model](#step-4-option-model) | ⚪ Planned | A baseline strategy built on options gives exactly today's totals |
 | [5. VPP agent and protocol](#step-5-vpp-agent-and-protocol) | ⚪ Planned | The VPP dispatches households centrally, via options |
 | [6. Grid operator](#step-6-grid-operator) | ⚪ Planned | Congestion is detected, and the VPP follows the grid operator's requests |
@@ -44,16 +44,10 @@ Only the ongoing or next step is split into tasks; a later step gets its own whe
 start. Tick a task when it's finished, put 🔵 in front of the one being worked on, and update the
 step's status in the roadmap.
 
-### Step 2: Results in MLflow
+### Step 3: Market price and central optimum
 
-Design: [ADR-008](adr/ADR-008-mlflow-for-results.md).
-
-- [ ] 🔵 **2.1** Agree the run-folder layout, the metrics, and the MLflow names (experiments, parameters, metrics)
-- [ ] **2.2** MLflow server in Docker Compose, with its data in a volume
-- [ ] **2.3** The simulation writes the run folder: settings, per-run metrics (energy totals, bills, peak import, battery charge at start and end) and per-tick metrics
-- [ ] **2.4** Script that logs a run folder to MLflow
-- [ ] **2.5** One mise command that runs the simulation and logs the result
-- [ ] **2.6** Record the baseline, and compare it with a second run in MLflow
+Not split into tasks yet: the two [open decisions](#open-decisions) for this step come first. What is
+already known: [notes](#step-3-price-and-optimum).
 
 ### Supporting tasks
 
@@ -70,7 +64,7 @@ Not tied to a step; do them when convenient.
 
 What is already known, as input for when the step starts.
 
-### Step 3: Market price and central optimum
+### Step 3: Price and optimum
 
 - Decide first: [battery charge at the start and end of a run](#battery-charge-at-the-start-and-end-of-a-run)
   and [money flows](#money-flows).
@@ -127,12 +121,14 @@ is small, and remove it here. Open naming questions are in the
 
 In the baseline day the batteries start with 793.5 kWh and end with 62.6 kWh. The difference, about
 731 kWh, is energy nobody pays for: it lowers the bills, and mechanisms that empty the batteries
-would look better than they are. The central optimum would empty them on purpose.
+would look better than they are. The central optimum would empty them on purpose. A 2-day run shows the
+size of the effect: day 1 is billed at €596.18, day 2, with the same data but nearly empty batteries,
+at €689.37.
 
 - **Options:** A. require the same charge at the end as at the start; B. put a price on the
   difference in the results; C. accept it and report it.
-- **Recommendation:** B, because it leaves the baseline rules unchanged; report both charges from
-  step 2 on (task 2.3).
+- **Recommendation:** B, because it leaves the baseline rules unchanged. Every run already records both
+  charges ([results](features/results.md#metrics)).
 
 ### Money flows
 

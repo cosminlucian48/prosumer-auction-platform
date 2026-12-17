@@ -4,6 +4,7 @@ using System.Linq;
 using ActressMas;
 using ProsumerAuctionPlatform.Constants;
 using ProsumerAuctionPlatform.DatabaseConnections;
+using ProsumerAuctionPlatform.Services;
 
 namespace ProsumerAuctionPlatform.Agents.Grid
 {
@@ -15,13 +16,15 @@ namespace ProsumerAuctionPlatform.Agents.Grid
     internal sealed class GridAgent : Agent
     {
         private readonly int _prosumerCount;
+        private readonly RunRecorder _recorder;
         private readonly Dictionary<string, Account> _accounts = new();
         private readonly Dictionary<int, TickTotals> _ticks = new();
         private int _completeTicks;
 
-        public GridAgent(int prosumerCount)
+        public GridAgent(int prosumerCount, RunRecorder recorder)
         {
             _prosumerCount = prosumerCount;
+            _recorder = recorder;
         }
 
         public override void Act(Message message)
@@ -57,6 +60,7 @@ namespace ProsumerAuctionPlatform.Agents.Grid
             account.Import += import;
             account.Export += export;
             account.Bill += cost;
+            _recorder.RecordCost(prosumer, tick, cost);
 
             if (!_ticks.TryGetValue(tick, out var totals))
                 _ticks[tick] = totals = new TickTotals();

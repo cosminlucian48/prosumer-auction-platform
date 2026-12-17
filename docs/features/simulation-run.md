@@ -23,6 +23,7 @@ mise run down   # stop the stack
 
 ## Output
 
+- **Run folder:** the results as files, and optionally in MLflow; see [results.md](results.md).
 - **Console** (Information and above): the run settings, then the end summary:
     - `Community:` totals for all households (load, PV generation, battery in/out, import, export);
     - `Energy balance OK for all N households`, or an error naming how many failed;
@@ -46,12 +47,6 @@ Current baseline (1 day, 250 households): import 3,398.087 kWh, export 341.492 k
 | 2026-12-11 | Turn-based ticks with a fixed horizon, sequential execution | Repeatable runs that end by themselves ([ADR-005](../adr/ADR-005-simplified-core.md)) |
 | 2026-12-17 | Per-message and per-household logs at Debug (Seq only) | Keeps the console readable with 250 households |
 | 2026-12-17 | Keep an independent reference model | Proves refactorings don't change the baseline |
-
-## Temporary
-
-| What | Why | Replaced by |
-|---|---|---|
-| Results only in logs | No results output yet | Run folder and MLflow ([ADR-008](../adr/ADR-008-mlflow-for-results.md), backlog step 2) |
 
 ## Open questions
 

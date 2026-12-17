@@ -30,6 +30,7 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
+    var startedAt = DateTimeOffset.Now;
     Log.Information("Environment {Environment}, Seq {SeqUrl}, run {CorrelationId}", environment, settings.Seq.Url, Utils.CorrelationId);
     var households = Community.Build(settings);
     Log.Information("Simulating {Households} household(s) ({Source}), {WithPv} with PV, {WithBattery} with a battery, " +
@@ -38,7 +39,11 @@ try
         households.Count(h => h.Capabilities.HasGenerator), households.Count(h => h.Battery != null),
         settings.Simulation.Days, settings.TotalTicks, Utils.MinutesPerTick);
 
-    new World(settings, households).Start();
+    var recorder = new RunRecorder(households, settings.TotalTicks);
+    new World(settings, households, recorder).Start();
+
+    if (!string.IsNullOrWhiteSpace(settings.Run.OutputFolder))
+        Log.Information("Run folder: {RunFolder}", RunFolder.Write(settings, recorder, startedAt));
 
     Log.Information("Simulation finished");
 }

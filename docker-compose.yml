@@ -13,6 +13,27 @@ services:
     volumes:
       - seq_data:/data
 
+  # Experiment results (docs/features/results.md). No login, so only reachable from this machine.
+  # Port 5050: macOS uses 5000 for AirPlay.
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.2   # same version as the client in tools/log_run.py
+    container_name: mlflow
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+    environment:
+      MLFLOW_DISABLE_TELEMETRY: "true"
+    ports:
+      - "127.0.0.1:5050:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
   prosumer-dev:
     build:
       context: .
@@ -33,6 +54,7 @@ services:
       # Container-network values: fixed here, never taken from the host (fnox's localhost values would be wrong).
       Seq__Url: "http://seq:80"
       Database__Path: "/src/data/gecad-community.db"   # read-only data, part of the bind-mounted source
+      Run__OutputFolder: ""   # no run folders here: dotnet watch would add one on every save
       # The rest come from fnox.toml when started with `mise run up` (= `fnox exec -- docker compose up`).
       # Defaults apply when compose runs without fnox. Never hard-code secrets here.
       DOTNET_ENVIRONMENT: "${DOTNET_ENVIRONMENT:-Development}"
@@ -49,3 +71,4 @@ volumes:
   prosumer_bin:
   prosumer_obj:
   seq_data:
+  mlflow_data:

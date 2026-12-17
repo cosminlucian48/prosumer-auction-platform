@@ -19,7 +19,7 @@ Documentation: [docs/index.md](docs/index.md). Working rules: [AGENTS.md](AGENTS
 Prerequisites:
 
 - [mise](https://mise.jdx.dev): installs the project's tools from `mise.toml` (.NET 10 SDK,
-  [fnox](https://fnox.jdx.dev) for settings and secrets, `age` for keys, Python for the data build, uv for the docs site);
+  [fnox](https://fnox.jdx.dev) for settings and secrets, `age` for keys, Python for the data build, uv for the docs site and MLflow logging);
 - Docker with Docker Compose (for the container stack);
 - Git.
 
@@ -35,7 +35,7 @@ No secrets are needed yet. Secrets and settings: [docs/features/configuration.md
 
 ```bash
 mise run run     # simulate on the host (a 250-household day takes a few seconds)
-mise run up      # or the Docker stack: app (dotnet watch) + Seq logs at http://localhost:5341
+mise run up      # or the Docker stack: app (dotnet watch), Seq logs at http://localhost:5341, MLflow
 mise run down    # stop the Docker stack
 mise tasks       # list all tasks
 ```
@@ -45,6 +45,15 @@ variables. Without mise activated in your shell, prefix ad-hoc commands with `mi
 
 Choose households or days with environment variables, e.g.
 `Simulation__Days=2 mise run run`; all keys: [docs/features/configuration.md](docs/features/configuration.md).
+
+## Record and compare results
+
+```bash
+mise run mlflow        # start MLflow in the background: http://localhost:5050
+mise run experiment    # simulate and log the result to MLflow
+```
+
+Every run also writes its files to `runs/`. Details: [docs/features/results.md](docs/features/results.md).
 
 ## Check
 
@@ -71,6 +80,7 @@ Edits and new pages show up live. The site stays on your machine.
 |---|---|---|
 | `prosumer-dev` | The app in `dotnet watch`; the source is bind-mounted and the database is read from it | — |
 | `seq` | Log viewer | 5341 |
+| `mlflow` | Results of the recorded runs | 5050 |
 
 ## Data
 
@@ -85,12 +95,12 @@ dataset (see [its README](data/source/gecad-energy-community-v1.5/README.md)).
 ├── Program.cs, World.cs    # entry point, ActressMAS environment
 ├── Agents/                 # household (+ load, generator, battery), grid, tick agents
 ├── Constants/              # agent names, message types
-├── Services/               # settings, community composition
+├── Services/               # settings, community composition, run results
 ├── DatabaseConnections/    # read-only SQLite access
 ├── Utils/                  # periods, number formatting, logging helpers
 ├── lib/ActressMas/         # ActressMAS 3.1, vendored source
 ├── data/                   # source dataset, build script, SQLite database
-├── tools/                  # reference model, docs check, docs site
+├── tools/                  # reference model, docs check, docs site, MLflow logging
 ├── docs/                   # documentation (start at docs/index.md)
 ├── mise.toml, fnox.toml    # toolchain and tasks; settings and encrypted secrets
 ├── zensical.toml           # local docs site and its navigation

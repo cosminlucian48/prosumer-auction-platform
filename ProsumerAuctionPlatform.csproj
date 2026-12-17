@@ -7,9 +7,10 @@
     <Nullable>enable</Nullable>
     <!--
       This project sits at the repo root, so the default globs would also pick up the vendored
-      framework (built by its own project) and the local actress-mas-docs/ reference folder.
+      framework (built by its own project), the local actress-mas-docs/ reference folder, and generated
+      output (run folders, the docs site).
     -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);lib/**;actress-mas-docs/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);lib/**;actress-mas-docs/**;runs/**;.docs-site/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

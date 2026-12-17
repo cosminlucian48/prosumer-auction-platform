@@ -22,9 +22,10 @@ namespace ProsumerAuctionPlatform
 
         private readonly int _totalTicks;
         private readonly GridAgent _grid;
+        private readonly RunRecorder _recorder;
         private readonly List<ProsumerAgent> _prosumers = new();
 
-        public World(SimulationSettings settings, IReadOnlyList<HouseholdSpec> households)
+        public World(SimulationSettings settings, IReadOnlyList<HouseholdSpec> households, RunRecorder recorder)
             : base(
                 noTurns: settings.TotalTicks + DrainTurns,
                 delayAfterTurn: settings.Simulation.DelayAfterTurnMs,
@@ -33,7 +34,8 @@ namespace ProsumerAuctionPlatform
         {
             _totalTicks = settings.TotalTicks;
 
-            _grid = new GridAgent(households.Count);
+            _recorder = recorder;
+            _grid = new GridAgent(households.Count, recorder);
             Add(_grid, AgentNames.Grid);
             Add(new TickAgent(settings.TotalTicks), AgentNames.Tick);
 
@@ -43,7 +45,7 @@ namespace ProsumerAuctionPlatform
 
         private void AddProsumer(HouseholdSpec prosumer)
         {
-            var agent = new ProsumerAgent(prosumer.Capabilities);
+            var agent = new ProsumerAgent(prosumer, _recorder);
             _prosumers.Add(agent);
             Add(agent, prosumer.Name);
 

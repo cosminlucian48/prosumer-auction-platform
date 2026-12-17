@@ -45,6 +45,7 @@ flowchart LR
 | Household agent | `Agents/Prosumer/ProsumerAgent.cs` | Collects readings and settles each tick ([features/energy-settlement.md](features/energy-settlement.md)) |
 | Components | `Agents/Prosumer/Components/` | Load and generator agents (shared base `ProsumerReadingAgent`) read the database; the battery agent owns the state of charge |
 | Grid agent | `Agents/Grid/GridAgent.cs` | Bills each household's import and export with its tariff; keeps totals |
+| Results | `Services/RunRecorder.cs`, `Services/RunFolder.cs`, `tools/log_run.py` | Collect what households and the grid report per tick, write the run folder after the run, copy it to MLflow ([features/results.md](features/results.md)) |
 | Data access | `DatabaseConnections/DatabaseConnection.cs` | Read-only SQLite queries by household and period ([features/simulation-data.md](features/simulation-data.md)) |
 | Names and messages | `Constants/AgentNames.cs`, `Constants/MessageTypes.cs` | Every agent name and message action |
 | Helpers | `Utils/Utils.cs`, `Utils/MasLog.cs` | Periods, invariant number formatting and parsing; structured logging |
@@ -118,8 +119,9 @@ Typed messages are part of the open [VPP protocol](backlog.md#vpp-protocol) deci
 |---|---|---|
 | Toolchain and tasks | mise (`mise.toml`): .NET 10 SDK, fnox, age, Python, uv | [ADR-002](adr/ADR-002-target-dotnet-10.md), [ADR-003](adr/ADR-003-mise-and-fnox.md) |
 | Settings and secrets | `appsettings.json` (model), fnox (environment, secrets), Compose (container values) | [ADR-004](adr/ADR-004-settings-homes.md) |
-| Containers | Docker Compose: `prosumer-dev` (`dotnet watch`, source bind-mounted, reads the database from it) and `seq` | — |
+| Containers | Docker Compose: `prosumer-dev` (`dotnet watch`, source bind-mounted, reads the database from it) `seq`, and `mlflow` | — |
 | Logs | Serilog to the console (Information+) and Seq (Debug+, http://localhost:5341) | — |
+| Results | Run folders in `runs/`, compared in MLflow (http://localhost:5050) | [ADR-008](adr/ADR-008-mlflow-for-results.md) |
 | Docs site | `mise run docs`: Zensical serves the Markdown files locally; `tools/serve_docs.py` copies them into `.docs-site/` and keeps them in sync | — |
 | Data | SQLite file built from the unchanged source workbook | [ADR-006](adr/ADR-006-gecad-dataset-and-database.md) |
 

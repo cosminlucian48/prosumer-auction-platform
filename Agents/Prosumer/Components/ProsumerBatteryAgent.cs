@@ -32,7 +32,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
             _capacity = battery.MaximumCapacity;
             _chargingEfficiency = battery.ChargingEfficiency;
             _dischargingEfficiency = battery.DischargingEfficiency;
-            _stateOfCharge = battery.MaximumCapacity * battery.InitialStateOfChargePercent;
+            _stateOfCharge = battery.InitialChargeKWh;
             double hoursPerTick = Utils.MinutesPerTick / 60.0;
             _maxChargePerTick = battery.MaxChargeKw * hoursPerTick ?? double.PositiveInfinity;
             _maxDischargePerTick = battery.MaxDischargeKw * hoursPerTick ?? double.PositiveInfinity;

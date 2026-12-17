@@ -18,16 +18,21 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
         private const double Epsilon = 1e-9;
 
         private readonly CapabilitySettings _capabilities;
+        private readonly RunRecorder _recorder;
         private readonly Dictionary<int, Readings> _readings = new();
         private int _nextTick;
+        private (double Load, double Generation) _settling; // readings of _nextTick while it is being settled
         private double? _awaitingBatteryForNet; // net energy of _nextTick while the battery answers
+        private double _batteryCharge;         // last state of charge the battery reported, for the recorder
 
         // Totals for the end-of-run summary (kWh).
         private double _totalLoad, _totalGeneration, _totalImport, _totalExport, _totalBatteryIn, _totalBatteryOut;
 
-        public ProsumerAgent(CapabilitySettings capabilities)
+        public ProsumerAgent(HouseholdSpec household, RunRecorder recorder)
         {
-            _capabilities = capabilities;
+            _capabilities = household.Capabilities;
+            _batteryCharge = household.Battery?.InitialChargeKWh ?? 0;
+            _recorder = recorder;
         }
 
         public int SettledTicks => _nextTick;
@@ -51,7 +56,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
                     case MessageTypes.Battery.Charged:
                     case MessageTypes.Battery.Discharged:
                         if (Utils.TryParseTickValues(parameters, 2, out int batteryTick, out double[] reply))
-                            OnBatteryReply(batteryTick, reply[0]);
+                            OnBatteryReply(batteryTick, reply[0], stateOfCharge: reply[1]);
                         break;
                 }
 
@@ -84,6 +89,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
                 _readings.Remove(_nextTick);
                 double load = readings.Load ?? 0;
                 double generation = readings.Generation ?? 0;
+                _settling = (load, generation);
                 _totalLoad += load;
                 _totalGeneration += generation;
 
@@ -101,7 +107,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             }
         }
 
-        private void OnBatteryReply(int tick, double batteryEnergy)
+        private void OnBatteryReply(int tick, double batteryEnergy, double stateOfCharge)
         {
             if (_awaitingBatteryForNet is not double net || tick != _nextTick)
             {
@@ -110,6 +116,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
             }
 
             _awaitingBatteryForNet = null;
+            _batteryCharge = stateOfCharge;
             FinishTick(net, batteryEnergy);
         }
 
@@ -119,6 +126,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
         /// </summary>
         private void FinishTick(double net, double batteryEnergy)
         {
+            var (load, generation) = _settling;
             double import = 0, export = 0;
             if (net > 0)
             {
@@ -133,6 +141,9 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
 
             _totalImport += import;
             _totalExport += export;
+            _recorder.RecordSettlement(Name, _nextTick, new HouseholdTick(
+                load, generation, BatteryIn: net > 0 ? batteryEnergy : 0, BatteryOut: net < 0 ? batteryEnergy : 0,
+                _batteryCharge, import, export));
             Send(AgentNames.Grid, $"{MessageTypes.Grid.Exchange} {_nextTick} {Utils.Num(import)} {Utils.Num(export)}");
             _nextTick++;
         }

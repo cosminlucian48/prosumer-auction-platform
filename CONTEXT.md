@@ -70,6 +70,13 @@ _Avoid_: central optimisation (that is a mechanism the VPP can use), benchmark.
 
 **Reference model**: An independent plain-loop implementation of the baseline rules (`tools/reference_model.py`) whose totals must equal the simulation's.
 
+**Mechanism**: How households are coordinated in a run; today only the baseline.
+_Avoid_: strategy, policy (for the whole run).
+
+**Scenario**: The circumstances a run simulates, e.g. a normal day. Runs of the same scenario are compared with each other.
+
+**Run folder**: The files one run leaves behind (settings, metrics, values per tick); the source of truth for results.
+
 ## Coordination *(planned)*
 
 **VPP (virtual power plant)** *(planned)*: An agent that bundles many households' flexibility and acts towards markets and the grid operator as one larger plant.

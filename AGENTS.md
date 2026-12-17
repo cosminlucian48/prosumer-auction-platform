@@ -20,9 +20,11 @@ mise is not activated in the owner's shell: always use `mise run <task>` or `mis
 |---|---|
 | `mise run build` | Build the solution (expect 0 warnings) |
 | `mise run run` | Run the simulation on the host with fnox values; ends with `Energy balance OK …` |
+| `mise run mlflow` | Start MLflow at http://localhost:5050 |
+| `mise run experiment` | Run the simulation and log its run folder to MLflow; `mise run log-run` logs one later |
 | `mise run reference` | Independent reference model; its totals must equal `mise run run` |
 | `mise run data` | Rebuild `data/gecad-community.db` from the source workbook |
-| `mise run up` / `mise run down` | Docker stack (app + Seq at http://localhost:5341) |
+| `mise run up` / `mise run down` | Docker stack (app + Seq at http://localhost:5341 + MLflow) |
 | `mise run secrets-check` | Check fnox values and secrets resolve |
 | `mise run docs` | Serve the docs as a local site at http://localhost:8000 |
 | `mise run docs-check` | Check doc links, the ADR overview, the docs index, the site navigation and list formatting |
@@ -34,11 +36,12 @@ docs-check.
 
 - `Program.cs`, `World.cs`: entry point and the ActressMAS environment.
 - `Agents/`: `Prosumer/` (household agent + `Components/` load, generator, battery), `Grid/`, `Support/TickAgent.cs`.
-- `Constants/` (`AgentNames`, `MessageTypes`), `Services/` (`SimulationSettings`, `Community`),
+- `Constants/` (`AgentNames`, `MessageTypes`), `Services/` (`SimulationSettings`, `Community`,
+  `RunRecorder`, `RunFolder`),
   `DatabaseConnections/`, `Utils/` (`Utils`, `MasLog`).
 - `lib/ActressMas/`: vendored framework source; read [its AGENTS.md](lib/ActressMas/AGENTS.md) first.
 - `data/`: unchanged source dataset, `build_database.py`, the SQLite database. `tools/`: reference
-  model, docs check, docs site.
+  model, docs check, docs site, MLflow logging. `runs/`: results, git-ignored.
 - `docs/`: architecture, features, ADRs, backlog, research, ActressMAS reference. `docs/archive/` is
   history, not the current design.
 - `actress-mas-docs/`: git-ignored local mirror of upstream ActressMAS material; may be missing.

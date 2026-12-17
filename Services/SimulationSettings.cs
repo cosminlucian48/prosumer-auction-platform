@@ -22,11 +22,16 @@ namespace ProsumerAuctionPlatform.Services
         /// </summary>
         public List<ProsumerSettings> Prosumers { get; set; } = new();
 
+        public RunSettings Run { get; set; } = new();
+
         public SeqSettings Seq { get; set; } = new();
 
         public DatabaseSettings Database { get; set; } = new();
 
         public int TotalTicks => Simulation.Days * Utils.TicksPerDay;
+
+        /// <summary>The run's name in the run folder and in MLflow: <c>Run:Name</c>, or else the mechanism.</summary>
+        public string RunName => string.IsNullOrEmpty(Run.Name) ? Simulation.Mechanism : Run.Name;
 
         public static SimulationSettings Load(IConfiguration configuration)
         {
@@ -42,6 +47,10 @@ namespace ProsumerAuctionPlatform.Services
             Require(Uri.TryCreate(Seq.Url, UriKind.Absolute, out _), "Seq:Url must be a valid absolute URL.");
             Require(!string.IsNullOrWhiteSpace(Database.Path), "Database:Path is required.");
             Battery.Validate("Battery");
+            Require(Simulation.Mechanism == SimulationOptions.Baseline,
+                $"Simulation:Mechanism must be '{SimulationOptions.Baseline}'; no other mechanism exists yet.");
+            Require(IsSlug(Run.Scenario), "Run:Scenario may only contain letters, digits, '-' and '_'.");
+            Require(IsSlug(RunName), "Run:Name may only contain letters, digits, '-' and '_'.");
 
             Require(Prosumers.Count == 0 || Simulation.HouseholdIds.Count == 0,
                 "use either Prosumers (manual households) or Simulation:HouseholdIds (dataset households), not both.");
@@ -59,6 +68,9 @@ namespace ProsumerAuctionPlatform.Services
             }
         }
 
+        private static bool IsSlug(string text) =>
+            text.Length > 0 && text.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
         internal static void Require(bool condition, string message)
         {
             if (!condition)
@@ -68,6 +80,11 @@ namespace ProsumerAuctionPlatform.Services
 
     public sealed class SimulationOptions
     {
+        public const string Baseline = "baseline";
+
+        /// <summary>How households are coordinated. Only the baseline (each household alone) exists so far.</summary>
+        public string Mechanism { get; set; } = Baseline;
+
         /// <summary>Simulated days; each day is 96 ticks of 15 minutes.</summary>
         public int Days { get; set; } = 1;
 
@@ -76,7 +93,19 @@ namespace ProsumerAuctionPlatform.Services
 
         /// <summary>Dataset households to simulate (ids 1–250). Empty = all.</summary>
         public List<int> HouseholdIds { get; set; } = new();
+    }
 
+    /// <summary>How a run is labelled and where its results go (docs/features/results.md).</summary>
+    public sealed class RunSettings
+    {
+        /// <summary>What is being simulated; runs of the same scenario are compared with each other.</summary>
+        public string Scenario { get; set; } = "normal-day";
+
+        /// <summary>Optional name; empty = the mechanism.</summary>
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>Where run folders are created; empty = don't write one.</summary>
+        public string OutputFolder { get; set; } = "./runs";
     }
 
     public sealed class BatterySettings
@@ -91,6 +120,9 @@ namespace ProsumerAuctionPlatform.Services
 
         /// <summary>Maximum discharging power in kW; null = unlimited.</summary>
         public double? MaxDischargeKw { get; set; }
+
+        /// <summary>Energy stored at the start of a run (kWh).</summary>
+        internal double InitialChargeKWh => MaximumCapacity * InitialStateOfChargePercent;
 
         internal void Validate(string path)
         {
