@@ -22,6 +22,6 @@ recipients = [
 # --- plain settings (override appsettings.json for local runs) ---
 DOTNET_ENVIRONMENT = { default = "Development" }
 Seq__Url           = { default = "http://localhost:5341" }
-Database__Path     = { default = "./myDatabase.db" }
+Database__Path     = { default = "./data/gecad-community.db" }
 
 # --- secrets (age-encrypted; add with `fnox set NAME`). None are needed yet. ---

@@ -24,8 +24,8 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
         /// <summary>The message action sent to the prosumer, e.g. <see cref="MessageTypes.Readings.Load"/>.</summary>
         protected abstract string ReadingType { get; }
 
-        /// <summary>Reads this prosumer's value for the database time key, or null if there is no row.</summary>
-        protected abstract double? Read(string slotTime);
+        /// <summary>Reads this prosumer's energy (kWh) for a database period, or null if there is no row.</summary>
+        protected abstract double? Read(int period);
 
         public override void Act(Message message)
         {
@@ -37,10 +37,10 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
                     return;
 
                 // Known limitation: a blocking database read inside the turn (see docs/simulation).
-                string slotTime = Utils.SlotTime(tick);
-                double? value = Read(slotTime);
+                int period = Utils.Period(tick);
+                double? value = Read(period);
                 if (value == null)
-                    Serilog.Log.Warning("{Agent}: no {Reading} row for prosumer {Id} at {Slot}; using 0", Name, ReadingType, ProsumerId, slotTime);
+                    Serilog.Log.Warning("{Agent}: no {Reading} row for prosumer {Id} in period {Period}; using 0", Name, ReadingType, ProsumerId, period);
 
                 Send(ProsumerName, $"{ReadingType} {tick} {Utils.Num(value ?? 0)}");
             }

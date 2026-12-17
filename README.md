@@ -104,7 +104,7 @@ path are fixed in `docker-compose.yml`, because they belong to the Docker networ
 ├── Constants/              # Agent names and message types
 ├── DatabaseConnections/    # Database abstraction and connection logic
 ├── Utils/                  # Utility functions and helpers
-├── Resources/              # Source data files (CSV prices, loads, generation)
+├── data/                   # Source dataset, database build script, SQLite database
 ├── docs/                   # Simulation design, ActressMAS reference, archive
 ├── lib/ActressMas/         # ActressMAS 3.1 framework, vendored source (see its README)
 ├── mise.toml               # Toolchain (.NET 10, fnox, age) and tasks

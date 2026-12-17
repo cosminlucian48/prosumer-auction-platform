@@ -5,6 +5,11 @@
 dotnet = "10"     # .NET 10 SDK (LTS, supported to Nov 2028). global.json accepts any 10.0.x SDK.
 fnox = "1.52"     # loads fnox.toml values and age-encrypted secrets into commands
 age = "1.4"       # age-keygen, to create the personal key that decrypts fnox secrets
+python = "3.14"   # data/build_database.py (standard library only)
+
+[tasks.data]
+description = "Rebuild data/gecad-community.db from the GECAD source workbook"
+run = "python3 data/build_database.py"
 
 [tasks.build]
 description = "Build the solution"

@@ -128,6 +128,6 @@ namespace ProsumerAuctionPlatform.Services
 
     public sealed class DatabaseSettings
     {
-        public string Path { get; set; } = "./myDatabase.db";
+        public string Path { get; set; } = "./data/gecad-community.db";
     }
 }

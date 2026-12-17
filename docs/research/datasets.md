@@ -50,13 +50,18 @@ modelled.
 
 ### How the project uses it
 
-- **`Resources/ProsumerLoads.csv` / `ProsumerGeneration.csv` / `EnergyMarketPrices.csv`** and
-  **`myDatabase.db`** were extracted (April 2024) from the `Load` and `PV` sheets and from
-  household 1's `Buy Price` column. The values match exactly.
-- **The CSVs carry no source information.** Provenance was traced through the workbook's
-  metadata and by matching values.
+- **Since December 2026:** the v1.5 workbook is stored unchanged in
+  `data/source/gecad-energy-community-v1.5/`, and `data/build_database.py` builds
+  `data/gecad-community.db` from it (energy in kWh, periods 0–95, households, battery models,
+  tariffs); see [`data/README.md`](../../data/README.md).
+- **Before that:** `Resources/*.csv` and `myDatabase.db` were extracted by hand (April 2024) from
+  the `Load` and `PV` sheets and from household 1's `Buy Price` column, with no source information.
+  Provenance was traced through the workbook's metadata and by matching values. Those files were
+  removed.
 
 ### Problems found
+
+Status as of 2026-12-17: 1 and 5 are fixed; 2, 3 and 4 are next; 6 remains.
 
 1. **Units (important).** The source labels `Load` and `PV` as **kW**: average power per
    15-minute period. The simulation treats each value as **kWh per tick**.

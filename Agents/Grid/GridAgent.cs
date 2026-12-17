@@ -9,8 +9,8 @@ namespace ProsumerAuctionPlatform.Agents.Grid
 {
     /// <summary>
     /// The energy network. Receives each prosumer's <c>grid_exchange n import export</c> and bills it
-    /// at tick n's market price (table EnergyMarketPrices): imports cost <c>price</c>, exports earn
-    /// <c>price × feedInPriceFactor</c>. A positive bill means the prosumer pays.
+    /// at the prosumer's own retail price for tick n's period (table Tariff): imports cost <c>price</c>,
+    /// exports earn <c>price × feedInPriceFactor</c>. A positive bill means the prosumer pays.
     /// </summary>
     internal sealed class GridAgent : Agent
     {
@@ -18,7 +18,6 @@ namespace ProsumerAuctionPlatform.Agents.Grid
         private readonly double _feedInPriceFactor;
         private readonly Dictionary<string, Account> _accounts = new();
         private readonly Dictionary<int, TickTotals> _ticks = new();
-        private readonly Dictionary<string, double> _priceBySlot = new();
         private int _completeTicks;
 
         public GridAgent(int prosumerCount, double feedInPriceFactor)
@@ -52,7 +51,7 @@ namespace ProsumerAuctionPlatform.Agents.Grid
 
         private void Settle(string prosumer, int tick, double import, double export)
         {
-            double price = PriceFor(tick);
+            double price = BuyPriceFor(prosumer, tick);
             double cost = import * price - export * price * _feedInPriceFactor;
 
             if (!_accounts.TryGetValue(prosumer, out var account))
@@ -72,25 +71,21 @@ namespace ProsumerAuctionPlatform.Agents.Grid
                 _completeTicks++;
                 _ticks.Remove(tick);
                 MasLog.InfoDebug(this, "tick",
-                    $"Tick {tick} ({Utils.SlotTime(tick)}): price {price}, import {totals.Import:F3} kWh, export {totals.Export:F3} kWh");
+                    $"Tick {tick} ({Utils.TimeOfDay(tick)}): import {totals.Import:F3} kWh, export {totals.Export:F3} kWh");
             }
         }
 
-        /// <summary>Market price for the tick's time slot, read once per slot. Missing row: last known price, else 0.</summary>
-        private double PriceFor(int tick)
+        /// <summary>The prosumer's retail buy price (€/kWh) in the tick's period; 0 with a warning if missing.</summary>
+        private double BuyPriceFor(string prosumer, int tick)
         {
-            string slot = Utils.SlotTime(tick);
-            if (_priceBySlot.TryGetValue(slot, out double cached))
-                return cached;
-
+            int period = Utils.Period(tick);
             // Known limitation: a blocking database read inside the turn (see docs/simulation).
-            var row = DatabaseConnection.Instance.GetEnergyMarketPricesbyTime(slot).GetAwaiter().GetResult().FirstOrDefault();
-            double price = row?.Price ?? _priceBySlot.Values.LastOrDefault();
-            if (row == null)
-                Serilog.Log.Warning("{Agent}: no market price at {Slot}; using {Price}", Name, slot, price);
-
-            _priceBySlot[slot] = price;
-            return price;
+            TariffRow? tariff = AgentNames.TryGetProsumerId(prosumer, out int prosumerId)
+                ? DatabaseConnection.Instance.GetTariff(prosumerId, period)
+                : null;
+            if (tariff == null)
+                Serilog.Log.Warning("{Agent}: no tariff for {Prosumer} in period {Period}; using 0", Name, prosumer, period);
+            return tariff?.BuyEurPerKWh ?? 0;
         }
 
         /// <summary>Logs every prosumer's bill and the network totals; warns if ticks are incomplete.</summary>

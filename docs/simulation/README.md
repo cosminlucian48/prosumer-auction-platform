@@ -74,14 +74,15 @@ carries the tick it belongs to.
 
 ## Energy and money rules
 
-- **Units:** readings are treated as kWh per 15-minute slot, and the battery state of charge as
-  kWh.
+- **Units:** readings are kWh per 15-minute period (the database already converted the source's kW),
+  and the battery state of charge is kWh.
 - **Battery charging:** of `accepted` kWh taken in, `accepted × ChargingEfficiency` is stored,
   limited by the free capacity.
 - **Battery discharging:** delivering `X` kWh removes `X / DischargingEfficiency` from storage,
   limited by what is stored.
 - **Bill:** per tick, `import × price − export × price × FeedInPriceFactor`. Positive means the
-  prosumer pays. The price for tick n is the `EnergyMarketPrices` row for its time slot.
+  prosumer pays. `price` is the prosumer's own retail buy price for the tick's period (table
+  `Tariff`).
 - **Energy-balance check** at the end, per prosumer:
   `generation − load = (export − import) + (into battery − out of battery)`, within 1e-6.
   It checks the bookkeeping; battery losses show up as "into" being larger than what was stored.
@@ -93,21 +94,21 @@ Faia, Gonçalves, Gomes & Vale (2023), *Data in Brief* 48, 109218, doi:10.1016/j
 data on Zenodo, CC BY 4.0. Provenance, versions and known problems:
 [`../research/datasets.md`](../research/datasets.md).
 
-SQLite file `myDatabase.db` (path `Database:Path`), read through
-`DatabaseConnections/DatabaseConnection.cs`:
+SQLite file `data/gecad-community.db` (path `Database:Path`), built from the original workbook by
+`data/build_database.py` (`mise run data`) and read through
+`DatabaseConnections/DatabaseConnection.cs`. Full schema: [`data/README.md`](../../data/README.md).
 
-| Table | Columns | Used by |
-|---|---|---|
-| `ProsumerLoads` | `Time`, `ProsumerId`, `Load` | Load agent |
-| `ProsumerGeneration` | `Time`, `ProsumerId`, `GenerationRate` | Generator agent |
-| `EnergyMarketPrices` | `Time`, `Price` | Grid |
+| Table | Used by |
+|---|---|
+| `Load` (kWh per period) | Load agent |
+| `Generation` (kWh per period) | Generator agent |
+| `Tariff` (buy and feed-in €/kWh per household and period) | Grid |
+| `Household`, `BatteryModel` | Not used yet (real PV/battery allocation is the next step) |
 
-- `Time` is a time of day such as `"12:15:00 AM"`. The data covers **one day** (96 slots, 250
-  prosumers), so day 2 repeats day 1. `Utils.SlotTime(n)` builds the key for tick n.
-- A missing row is logged as a warning. A missing reading counts as 0, and a missing price
-  falls back to the last known price.
-- The database mostly matches `Resources/*.csv`, but has a few hand edits (for example
-  prosumer 1 at midnight). Moving to the CSVs is planned.
+- Periods run 0–95. The data covers **one day**, so tick *n* reads period *n* mod 96
+  (`Utils.Period`) and day 2 repeats day 1.
+- A missing row is logged as a warning. A missing reading counts as 0, and a missing tariff as a
+  price of 0.
 
 ## Configuration
 
@@ -118,7 +119,7 @@ Settings live where they belong. Validation and code defaults are in `Services/S
 | `appsettings.json` | **The model**: `Simulation`, `Battery`, `Prosumers` | What is simulated; structured and versioned with the code |
 | `fnox.toml` | **The environment**: `DOTNET_ENVIRONMENT`, `Seq__Url`, `Database__Path`, secrets | Where and how it runs; injected as env vars by the mise tasks |
 | `docker-compose.yml` | Container values: `Seq__Url` = `http://seq:80`, `Database__Path` = `/data/…` | Defined by the Compose services and volumes themselves |
-| Code defaults | Every key has one (`http://localhost:5341`, `./myDatabase.db`, …) | A plain `dotnet run` or a debugger works without fnox |
+| Code defaults | Every key has one (`http://localhost:5341`, `./data/gecad-community.db`, …) | A plain `dotnet run` or a debugger works without fnox |
 | `fnox.local.toml` | Personal overrides (git-ignored) | Only your machine |
 
 Any key can be overridden by an environment variable (`Simulation__Days=2`).
@@ -132,7 +133,7 @@ Any key can be overridden by an environment variable (`Simulation__Days=2`).
 | `Prosumers[]:Name` | — | `prosumer<N>`, N = database id; unique |
 | `Prosumers[]:Capabilities` | all `true` | `HasLoad` (required), `HasGenerator`, `HasBattery` |
 | `Prosumers[]:Battery` | — | Optional per-prosumer overrides of the battery defaults |
-| `Seq:Url`, `Database:Path` | localhost, `./myDatabase.db` | Logging sink, data file (set in `fnox.toml` / Compose, not `appsettings.json`) |
+| `Seq:Url`, `Database:Path` | localhost, `./data/gecad-community.db` | Logging sink, data file (set in `fnox.toml` / Compose, not `appsettings.json`) |
 
 ## Running
 
@@ -146,12 +147,12 @@ Every message is logged (Serilog → console and Seq). The end summary lines sta
 
 ## Known limitations
 
-- **Energy units are off by 4×.** The source gives load and PV as kW (average power per 15 minutes),
-  but the simulation treats each value as kWh per tick. Energy totals and bills are therefore 4×
-  too high until the values are converted (kWh = kW × 0.25). See
-  [`../research/datasets.md`](../research/datasets.md#problems-found).
-- **The price is a retail tariff** (household 1's time-of-use tariff), not a wholesale market price,
-  and the feed-in factor is an assumption; the dataset has a real feed-in price (0.045 €/kWh).
+- **Exports are paid `price × FeedInPriceFactor`,** an assumption; the dataset's real feed-in price
+  (0.045 €/kWh, in `Tariff`) replaces it next.
+- **Batteries and PV come from the config,** not from the dataset's real allocation (`Household`,
+  `BatteryModel`), and batteries have no charge/discharge power limit yet.
+- **There is no wholesale market price yet;** the VPP's market price is a later step (see
+  [`../thesis-direction.md`](../thesis-direction.md#8-data)).
 - **Blocking database reads** inside agent turns, one per reading and one per price slot. Fine
   at this size; preloading the data is the planned fix.
 - **String messages.** Typed `record` messages are open decision D5.

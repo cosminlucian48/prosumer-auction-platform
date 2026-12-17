@@ -2,19 +2,6 @@
 name: dissertationprosumerauctions
 
 services:
-  sqlite-data:
-    image: alpine:3.20
-    container_name: sqlite-data
-    command:
-      [
-        "sh",
-        "-c",
-        "if [ ! -f /data/myDatabase.db ]; then cp /seed/myDatabase.db /data/myDatabase.db; fi; tail -f /dev/null"
-      ]
-    volumes:
-      - db_data:/data
-      - ./myDatabase.db:/seed/myDatabase.db:ro
-
   seq:
     image: datalust/seq:latest
     container_name: seq
@@ -40,19 +27,16 @@ services:
       # Keep build outputs in Docker volumes to avoid host file lock issues.
       - prosumer_bin:/src/bin
       - prosumer_obj:/src/obj
-      # Share SQLite file via Docker volume (outside app build output folders).
-      - db_data:/data
     environment:
       # Forces full restart on edits that cannot be hot-reloaded.
       DOTNET_WATCH_RESTART_ON_RUDE_EDIT: "true"
       # Container-network values: fixed here, never taken from the host (fnox's localhost values would be wrong).
       Seq__Url: "http://seq:80"
-      Database__Path: "/data/myDatabase.db"
+      Database__Path: "/src/data/gecad-community.db"   # read-only data, part of the bind-mounted source
       # The rest come from fnox.toml when started with `mise run up` (= `fnox exec -- docker compose up`).
       # Defaults apply when compose runs without fnox. Never hard-code secrets here.
       DOTNET_ENVIRONMENT: "${DOTNET_ENVIRONMENT:-Development}"
     depends_on:
-      - sqlite-data
       - seq
     # Full restart on each save; no in-place hot reload patching.
     command: ["dotnet", "watch", "--no-hot-reload", "--project", "ProsumerAuctionPlatform.csproj", "run"]
@@ -62,7 +46,6 @@ services:
     tty: true
 
 volumes:
-  db_data:
   prosumer_bin:
   prosumer_obj:
   seq_data:

@@ -1,188 +1,73 @@
-using ProsumerAuctionPlatform.Models;
-using Serilog;
-using SQLite;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Serilog;
+using SQLite;
 
 namespace ProsumerAuctionPlatform.DatabaseConnections
 {
     /// <summary>
-    /// Singleton implementation of database connection.
-    /// Implements IDatabaseConnection for dependency injection support.
-    /// TODO: Consider migrating to dependency injection container in the future.
+    /// Read-only access to the simulation data (data/gecad-community.db, built by
+    /// data/build_database.py from the GECAD energy community dataset).
+    /// Energy is in kWh per 15-minute period; periods run 0..95 within a day.
+    /// One shared connection; the simulation runs sequentially, so no locking is needed.
     /// </summary>
-    public class DatabaseConnection : IDatabaseConnection
+    public sealed class DatabaseConnection
     {
-        private static DatabaseConnection? _instance;
-        private static string _configuredDatabasePath = Path.Combine(AppContext.BaseDirectory, "myDatabase.db");
-        private SQLiteAsyncConnection _database;
+        private static string _databasePath = "./data/gecad-community.db";
+        private static readonly Lazy<DatabaseConnection> LazyInstance = new(() => new DatabaseConnection(_databasePath));
 
+        private readonly SQLiteConnection _connection;
+
+        /// <summary>Sets the database file. Call once at startup, before <see cref="Instance"/> is used.</summary>
         public static void Configure(string databasePath)
         {
             if (string.IsNullOrWhiteSpace(databasePath))
-            {
                 throw new ArgumentException("Database path cannot be empty.", nameof(databasePath));
-            }
-
-            _configuredDatabasePath = databasePath;
+            _databasePath = databasePath;
         }
 
-        private DatabaseConnection()
+        public static DatabaseConnection Instance => LazyInstance.Value;
+
+        private DatabaseConnection(string databasePath)
         {
-            string databasePath = _configuredDatabasePath;
+            string fullPath = Path.GetFullPath(databasePath);
+            if (!File.Exists(fullPath))
+                throw new FileNotFoundException(
+                    $"Simulation database not found at '{fullPath}'. Set Database:Path, or build it with `mise run data`.", fullPath);
 
-            if (!Path.IsPathRooted(databasePath))
-            {
-                databasePath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), databasePath));
-            }
-            
-            // Fallback for IDE runs where the file may still sit in the project root.
-            if (!File.Exists(databasePath))
-            {
-                string discoveredPath = FindDatabaseFile();
-                if (!string.IsNullOrWhiteSpace(discoveredPath))
-                {
-                    databasePath = discoveredPath;
-                }
-            }
-
-            _database = new SQLiteAsyncConnection(databasePath);
-            Log.Information("SQLite database path: {DatabasePath}", databasePath);
+            _connection = new SQLiteConnection(fullPath, SQLiteOpenFlags.ReadOnly);
+            Log.Information("SQLite database: {DatabasePath}", fullPath);
         }
 
-        private string FindDatabaseFile()
+        /// <summary>Consumption of a household in a period (kWh), or null if there is no row.</summary>
+        public double? GetLoadKWh(int prosumerId, int period) =>
+            _connection.Query<EnergyRow>(
+                "SELECT EnergyKWh FROM Load WHERE ProsumerId = ? AND Period = ?", prosumerId, period)
+                .FirstOrDefault()?.EnergyKWh;
+
+        /// <summary>PV generation of a household in a period (kWh), or null if there is no row.</summary>
+        public double? GetGenerationKWh(int prosumerId, int period) =>
+            _connection.Query<EnergyRow>(
+                "SELECT EnergyKWh FROM Generation WHERE ProsumerId = ? AND Period = ?", prosumerId, period)
+                .FirstOrDefault()?.EnergyKWh;
+
+        /// <summary>The household's retail tariff in a period (€/kWh), or null if there is no row.</summary>
+        public TariffRow? GetTariff(int prosumerId, int period) =>
+            _connection.Query<TariffRow>(
+                "SELECT BuyEurPerKWh, SellEurPerKWh FROM Tariff WHERE ProsumerId = ? AND Period = ?", prosumerId, period)
+                .FirstOrDefault();
+
+        private sealed class EnergyRow
         {
-            string fileName = "myDatabase.db";
-            
-            // First, try to find the database in project root (going up from bin/Debug/net8.0)
-            // This ensures we get the real database with data, not an empty one
-            string currentDir = AppDomain.CurrentDomain.BaseDirectory;
-            for (int i = 0; i < 4; i++)
-            {
-                string testPath = Path.Combine(currentDir, fileName);
-                if (File.Exists(testPath))
-                {
-                    // Check if file has content (not empty)
-                    FileInfo fileInfo = new FileInfo(testPath);
-                    if (fileInfo.Length > 0)
-                    {
-                        return testPath;
-                    }
-                }
-                
-                currentDir = Directory.GetParent(currentDir)?.FullName ?? "";
-                if (string.IsNullOrEmpty(currentDir)) break;
-            }
-
-            // Fallback: Try base directory (where executable runs from)
-            string baseDirPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, fileName);
-            if (File.Exists(baseDirPath))
-            {
-                FileInfo fileInfo = new FileInfo(baseDirPath);
-                if (fileInfo.Length > 0)
-                {
-                    return baseDirPath;
-                }
-            }
-
-            // Try current working directory
-            string workingDirPath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
-            if (File.Exists(workingDirPath))
-            {
-                FileInfo fileInfo = new FileInfo(workingDirPath);
-                if (fileInfo.Length > 0)
-                {
-                    return workingDirPath;
-                }
-            }
-
-            return string.Empty;
+            public double EnergyKWh { get; set; }
         }
+    }
 
-        /// <summary>
-        /// Gets the singleton instance of DatabaseConnection.
-        /// TODO: Replace with dependency injection when DI container is added.
-        /// </summary>
-        public static DatabaseConnection Instance
-        {
-            get
-            {
-                return _instance ??= new DatabaseConnection();
-            }
-        }
-
-        /// <summary>
-        /// Gets the singleton instance as IDatabaseConnection interface.
-        /// </summary>
-        public static IDatabaseConnection InstanceAsInterface => Instance;
-
-        public SQLiteAsyncConnection Database
-        {
-            get { return _database; }
-        }
-
-        public async Task<List<ProsumerLoadDataModel>> GetProsumerLoadByIdAsync(int id, string timestamp)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(timestamp))
-                {
-                    return new List<ProsumerLoadDataModel>();
-                }
-
-                return await _database.QueryAsync<ProsumerLoadDataModel>(
-                    "SELECT * FROM ProsumerLoads WHERE ProsumerId = ? AND Time = ? LIMIT 1;", 
-                    id, timestamp);
-            }
-            catch (Exception ex)
-            {
-                Serilog.Log.Error(ex, "Error retrieving prosumer load data for ProsumerId: {ProsumerId}, Time: {Time}", id, timestamp);
-                return new List<ProsumerLoadDataModel>();
-            }
-        }
-
-        public async Task<List<ProsumerGeneratorDataModel>> GetProsumerGenerationByIdAsync(int id, string timestamp)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(timestamp))
-                {
-                    return new List<ProsumerGeneratorDataModel>();
-                }
-
-                return await _database.QueryAsync<ProsumerGeneratorDataModel>(
-                    "SELECT * FROM ProsumerGeneration WHERE ProsumerId = ? AND Time = ? LIMIT 1;", 
-                    id, timestamp);
-            }
-            catch (Exception ex)
-            {
-                Serilog.Log.Error(ex, "Error retrieving prosumer generation data for ProsumerId: {ProsumerId}, Time: {Time}", id, timestamp);
-                return new List<ProsumerGeneratorDataModel>();
-            }
-        }
-
-        public async Task<List<EnergyMarketPriceDataModel>> GetEnergyMarketPricesbyTime(string timestamp)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(timestamp))
-                {
-                    return new List<EnergyMarketPriceDataModel>();
-                }
-
-                return await _database.QueryAsync<EnergyMarketPriceDataModel>(
-                    "SELECT * FROM EnergyMarketPrices WHERE Time = ? LIMIT 1;", 
-                    timestamp);
-            }
-            catch (Exception ex)
-            {
-                Serilog.Log.Error(ex, "Error retrieving energy market price data for Time: {Time}", timestamp);
-                return new List<EnergyMarketPriceDataModel>();
-            }
-        }
+    /// <summary>Buy (import) and sell (feed-in) price of a household in one period, €/kWh.</summary>
+    public sealed class TariffRow
+    {
+        public double BuyEurPerKWh { get; set; }
+        public double SellEurPerKWh { get; set; }
     }
 }

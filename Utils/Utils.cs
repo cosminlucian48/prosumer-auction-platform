@@ -7,19 +7,20 @@ namespace ProsumerAuctionPlatform
     {
         public static readonly Guid CorrelationId = Guid.NewGuid();
 
-        /// <summary>Length of one tick, which is one row of the 15-minute data in the database.</summary>
+        /// <summary>Length of one tick, which is one period of the 15-minute data in the database.</summary>
         public const int MinutesPerTick = 15;
 
-        /// <summary>Ticks per simulated day (96 for 15-minute slots).</summary>
+        /// <summary>Ticks per simulated day (96 for 15-minute periods).</summary>
         public const int TicksPerDay = 24 * 60 / MinutesPerTick;
 
         /// <summary>
-        /// The database time key for a tick, e.g. tick 1 → "12:15:00 AM". The data covers one day,
-        /// so tick 96 maps back to "12:00:00 AM".
+        /// The database period (0..95) for a tick. The data covers one day, so tick 96 is period 0 again.
         /// </summary>
-        public static string SlotTime(int tick) =>
-            DateTime.MinValue.AddMinutes((tick % TicksPerDay) * MinutesPerTick)
-                .ToString("hh:mm:ss tt", CultureInfo.InvariantCulture);
+        public static int Period(int tick) => tick % TicksPerDay;
+
+        /// <summary>Time of day of a tick, for logs, e.g. tick 70 → "17:30".</summary>
+        public static string TimeOfDay(int tick) =>
+            TimeSpan.FromMinutes(Period(tick) * MinutesPerTick).ToString(@"hh\:mm", CultureInfo.InvariantCulture);
 
         /// <summary>Formats a number for a message, independent of the machine's culture.</summary>
         public static string Num(double value) => value.ToString("R", CultureInfo.InvariantCulture);

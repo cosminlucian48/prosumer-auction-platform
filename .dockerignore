@@ -13,3 +13,4 @@ README*
 *.log
 actress-mas-docs/
 **/.DS_Store
+data/source/

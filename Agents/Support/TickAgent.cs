@@ -5,7 +5,7 @@ namespace ProsumerAuctionPlatform.Agents.Support
 {
     /// <summary>
     /// The simulation clock. Broadcasts <c>tick n</c> once per turn, for <c>totalTicks</c> ticks.
-    /// One tick is one 15-minute data slot (see <see cref="Utils.SlotTime"/>). Time comes only from
+    /// One tick is one 15-minute data slot (see <see cref="Utils.Period"/>). Time comes only from
     /// the turn loop: no timers, so a run is repeatable.
     /// </summary>
     internal sealed class TickAgent : Agent
