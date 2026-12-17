@@ -1,0 +1,20 @@
+# Documentation checks: internal links, ADR overview, docs index (tools/check_docs.py).
+name: docs
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Check documentation
+        run: python tools/check_docs.py

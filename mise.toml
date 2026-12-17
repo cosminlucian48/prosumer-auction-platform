@@ -15,6 +15,10 @@ run = "python3 data/build_database.py"
 description = "Independent reference model of the baseline (compare with `mise run run`)"
 run = "python3 tools/reference_model.py data/gecad-community.db"
 
+[tasks.docs-check]
+description = "Check doc links, the ADR overview and the docs index"
+run = "python3 tools/check_docs.py"
+
 [tasks.build]
 description = "Build the solution"
 run = "dotnet build ProsumerAuctionPlatform.sln"
