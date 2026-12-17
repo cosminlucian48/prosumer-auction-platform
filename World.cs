@@ -31,7 +31,7 @@ namespace ProsumerAuctionPlatform
         {
             _totalTicks = settings.TotalTicks;
 
-            _grid = new GridAgent(settings.Prosumers.Count, settings.Simulation.FeedInPriceFactor);
+            _grid = new GridAgent(settings.Prosumers.Count);
             Add(_grid, AgentNames.Grid);
             Add(new TickAgent(settings.TotalTicks), AgentNames.Tick);
 

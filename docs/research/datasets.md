@@ -61,7 +61,7 @@ modelled.
 
 ### Problems found
 
-Status as of 2026-12-17: 1 and 5 are fixed; 2, 3 and 4 are next; 6 remains.
+Status as of 2026-12-17: 1, 3 and 5 are fixed; 2 and 4 are next; 6 remains.
 
 1. **Units (important).** The source labels `Load` and `PV` as **kW**: average power per
    15-minute period. The simulation treats each value as **kWh per tick**.

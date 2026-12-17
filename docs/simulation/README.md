@@ -13,8 +13,8 @@ dashboard, …) are in [`../archive/`](../archive/README.md) for review.
 - One **tick** = one 15-minute slot of the data. A run lasts `Simulation:Days` × 96 ticks.
 - Every tick, each prosumer reads its load and generation, uses its battery first, and trades
   the rest with the grid.
-- The grid bills imports at the market price and pays exports at
-  `market price × Simulation:FeedInPriceFactor`.
+- The grid bills each household with its own tariff from the dataset: imports at its retail buy
+  price, exports at the feed-in price (0.045 €/kWh).
 - The run stops by itself and logs a summary: energy totals per prosumer, with an
   energy-balance check, and the grid's bills and totals.
 - Runs are **repeatable**: no timers, no randomness, agents run one at a time in a fixed order.
@@ -24,7 +24,7 @@ dashboard, …) are in [`../archive/`](../archive/README.md) for review.
 | Agent | Name | Code | Does |
 |---|---|---|---|
 | Tick | `tick` | `Agents/Support/TickAgent.cs` | Broadcasts `tick n` once per turn until the last tick |
-| Grid | `grid` | `Agents/Grid/GridAgent.cs` | Bills each prosumer's import/export at tick n's price; keeps totals |
+| Grid | `grid` | `Agents/Grid/GridAgent.cs` | Bills each prosumer's import/export with its tariff for tick n's period; keeps totals |
 | Prosumer | `prosumer<N>` | `Agents/Prosumer/ProsumerAgent.cs` | Collects readings, settles each tick (battery, then grid) |
 | Load | `loadprosumer<N>` | `Agents/Prosumer/Components/ProsumerLoadAgent.cs` | Reads the household's consumption for tick n |
 | Generator | `generatorprosumer<N>` | `.../ProsumerGeneratorAgent.cs` | Reads the household's generation for tick n |
@@ -80,9 +80,8 @@ carries the tick it belongs to.
   limited by the free capacity.
 - **Battery discharging:** delivering `X` kWh removes `X / DischargingEfficiency` from storage,
   limited by what is stored.
-- **Bill:** per tick, `import × price − export × price × FeedInPriceFactor`. Positive means the
-  prosumer pays. `price` is the prosumer's own retail buy price for the tick's period (table
-  `Tariff`).
+- **Bill:** per tick, `import × buy price − export × feed-in price`, using the prosumer's own
+  tariff for the tick's period (table `Tariff`). Positive means the prosumer pays.
 - **Energy-balance check** at the end, per prosumer:
   `generation − load = (export − import) + (into battery − out of battery)`, within 1e-6.
   It checks the bookkeeping; battery losses show up as "into" being larger than what was stored.
@@ -128,7 +127,6 @@ Any key can be overridden by an environment variable (`Simulation__Days=2`).
 |---|---|---|
 | `Simulation:Days` | 1 | Length of the run (× 96 ticks) |
 | `Simulation:DelayAfterTurnMs` | 0 | Real-time pause per turn, only to watch a run |
-| `Simulation:FeedInPriceFactor` | 0.5 | Export price = market price × factor |
 | `Battery:*` | 50%, 15 kWh, 1.0, 1.0 | Default initial charge (fraction), capacity, charging and discharging efficiency |
 | `Prosumers[]:Name` | — | `prosumer<N>`, N = database id; unique |
 | `Prosumers[]:Capabilities` | all `true` | `HasLoad` (required), `HasGenerator`, `HasBattery` |
@@ -147,13 +145,11 @@ Every message is logged (Serilog → console and Seq). The end summary lines sta
 
 ## Known limitations
 
-- **Exports are paid `price × FeedInPriceFactor`,** an assumption; the dataset's real feed-in price
-  (0.045 €/kWh, in `Tariff`) replaces it next.
 - **Batteries and PV come from the config,** not from the dataset's real allocation (`Household`,
   `BatteryModel`), and batteries have no charge/discharge power limit yet.
 - **There is no wholesale market price yet;** the VPP's market price is a later step (see
   [`../thesis-direction.md`](../thesis-direction.md#8-data)).
-- **Blocking database reads** inside agent turns, one per reading and one per price slot. Fine
+- **Blocking database reads** inside agent turns, one per reading and one per settled tick. Fine
   at this size; preloading the data is the planned fix.
 - **String messages.** Typed `record` messages are open decision D5.
 - **Sequential only.** Parallel mode isn't used: the database singleton and the logging aren't

@@ -9,21 +9,19 @@ namespace ProsumerAuctionPlatform.Agents.Grid
 {
     /// <summary>
     /// The energy network. Receives each prosumer's <c>grid_exchange n import export</c> and bills it
-    /// at the prosumer's own retail price for tick n's period (table Tariff): imports cost <c>price</c>,
-    /// exports earn <c>price × feedInPriceFactor</c>. A positive bill means the prosumer pays.
+    /// with the prosumer's own tariff for tick n's period (table Tariff): imports cost the buy price,
+    /// exports earn the feed-in (sell) price. A positive bill means the prosumer pays.
     /// </summary>
     internal sealed class GridAgent : Agent
     {
         private readonly int _prosumerCount;
-        private readonly double _feedInPriceFactor;
         private readonly Dictionary<string, Account> _accounts = new();
         private readonly Dictionary<int, TickTotals> _ticks = new();
         private int _completeTicks;
 
-        public GridAgent(int prosumerCount, double feedInPriceFactor)
+        public GridAgent(int prosumerCount)
         {
             _prosumerCount = prosumerCount;
-            _feedInPriceFactor = feedInPriceFactor;
         }
 
         public override void Act(Message message)
@@ -51,8 +49,8 @@ namespace ProsumerAuctionPlatform.Agents.Grid
 
         private void Settle(string prosumer, int tick, double import, double export)
         {
-            double price = BuyPriceFor(prosumer, tick);
-            double cost = import * price - export * price * _feedInPriceFactor;
+            TariffRow tariff = TariffFor(prosumer, tick);
+            double cost = import * tariff.BuyEurPerKWh - export * tariff.SellEurPerKWh;
 
             if (!_accounts.TryGetValue(prosumer, out var account))
                 _accounts[prosumer] = account = new Account();
@@ -75,8 +73,8 @@ namespace ProsumerAuctionPlatform.Agents.Grid
             }
         }
 
-        /// <summary>The prosumer's retail buy price (€/kWh) in the tick's period; 0 with a warning if missing.</summary>
-        private double BuyPriceFor(string prosumer, int tick)
+        /// <summary>The prosumer's tariff (€/kWh) in the tick's period; zero prices with a warning if missing.</summary>
+        private TariffRow TariffFor(string prosumer, int tick)
         {
             int period = Utils.Period(tick);
             // Known limitation: a blocking database read inside the turn (see docs/simulation).
@@ -85,7 +83,7 @@ namespace ProsumerAuctionPlatform.Agents.Grid
                 : null;
             if (tariff == null)
                 Serilog.Log.Warning("{Agent}: no tariff for {Prosumer} in period {Period}; using 0", Name, prosumer, period);
-            return tariff?.BuyEurPerKWh ?? 0;
+            return tariff ?? new TariffRow();
         }
 
         /// <summary>Logs every prosumer's bill and the network totals; warns if ticks are incomplete.</summary>

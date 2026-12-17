@@ -34,7 +34,6 @@ namespace ProsumerAuctionPlatform.Services
         {
             Require(Simulation.Days >= 1, "Simulation:Days must be at least 1.");
             Require(Simulation.DelayAfterTurnMs >= 0, "Simulation:DelayAfterTurnMs must not be negative.");
-            Require(Simulation.FeedInPriceFactor >= 0, "Simulation:FeedInPriceFactor must not be negative.");
             Require(Uri.TryCreate(Seq.Url, UriKind.Absolute, out _), "Seq:Url must be a valid absolute URL.");
             Require(!string.IsNullOrWhiteSpace(Database.Path), "Database:Path is required.");
             Battery.Validate("Battery");
@@ -67,8 +66,6 @@ namespace ProsumerAuctionPlatform.Services
         /// <summary>Real-time pause after each turn, only to slow a run down for watching.</summary>
         public int DelayAfterTurnMs { get; set; } = 0;
 
-        /// <summary>Exported energy is paid market price × this factor.</summary>
-        public double FeedInPriceFactor { get; set; } = 0.5;
     }
 
     public sealed class BatterySettings
