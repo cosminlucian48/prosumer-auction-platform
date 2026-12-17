@@ -14,6 +14,7 @@ nav = [
     { "Architecture" = "docs/architecture.md" },
     { "Simulation run" = "docs/features/simulation-run.md" },
     { "Results and MLflow" = "docs/features/results.md" },
+    { "Central optimum" = "docs/features/central-optimum.md" },
     { "Energy settlement" = "docs/features/energy-settlement.md" },
     { "Community" = "docs/features/community.md" },
     { "Simulation data" = "docs/features/simulation-data.md" },

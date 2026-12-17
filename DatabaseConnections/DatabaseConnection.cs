@@ -9,7 +9,7 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
 {
     /// <summary>
     /// Read-only access to the simulation data (data/gecad-community.db, built by
-    /// data/build_database.py from the GECAD energy community dataset).
+    /// data/build_database.py from the GECAD energy community dataset and OMIE market prices).
     /// Energy is in kWh per 15-minute period; periods run 0..95 within a day.
     /// One shared connection; the simulation runs sequentially, so no locking is needed.
     /// </summary>
@@ -68,6 +68,16 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
                   FROM Household h LEFT JOIN BatteryModel b ON b.Model = h.BatteryModel
                   ORDER BY h.ProsumerId");
 
+        /// <summary>The 96 market prices of a named price day, in order; empty if the name is unknown.</summary>
+        public List<MarketPriceRow> GetMarketPrices(string priceDay) =>
+            _connection.Query<MarketPriceRow>(
+                @"SELECT p.Date, p.EurPerKWh FROM MarketPrice p JOIN PriceDay d ON d.Date = p.Date
+                  WHERE d.Name = ? ORDER BY p.Period", priceDay);
+
+        /// <summary>The names of the price days, from the smallest to the largest price spread.</summary>
+        public List<string> GetPriceDayNames() =>
+            _connection.QueryScalars<string>("SELECT Name FROM PriceDay ORDER BY SpreadEurPerKWh");
+
         private sealed class EnergyRow
         {
             public double EnergyKWh { get; set; }
@@ -85,6 +95,13 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
         public double MaxChargeKw { get; set; }
         public double MaxDischargeKw { get; set; }
         public double RoundTripEfficiency { get; set; }
+    }
+
+    /// <summary>The day-ahead market price in one period.</summary>
+    public sealed class MarketPriceRow
+    {
+        public string Date { get; set; } = string.Empty;
+        public double EurPerKWh { get; set; }
     }
 
     /// <summary>Buy (import) and sell (feed-in) price of a household in one period, €/kWh.</summary>

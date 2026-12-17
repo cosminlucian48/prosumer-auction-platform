@@ -19,7 +19,7 @@ Documentation: [docs/index.md](docs/index.md). Working rules: [AGENTS.md](AGENTS
 Prerequisites:
 
 - [mise](https://mise.jdx.dev): installs the project's tools from `mise.toml` (.NET 10 SDK,
-  [fnox](https://fnox.jdx.dev) for settings and secrets, `age` for keys, Python for the data build, uv for the docs site and MLflow logging);
+  [fnox](https://fnox.jdx.dev) for settings and secrets, `age` for keys, Python for the data build, uv for the Python tools with packages);
 - Docker with Docker Compose (for the container stack);
 - Git.
 
@@ -51,6 +51,7 @@ Choose households or days with environment variables, e.g.
 ```bash
 mise run mlflow        # start MLflow in the background: http://localhost:5050
 mise run experiment    # simulate and log the result to MLflow
+mise run optimum       # the best possible result for that run, next to it in MLflow
 ```
 
 Every run also writes its files to `runs/`. Details: [docs/features/results.md](docs/features/results.md).
@@ -84,7 +85,7 @@ Edits and new pages show up live. The site stays on your machine.
 
 ## Data
 
-`data/gecad-community.db` is built from the unchanged source workbook with `mise run data`
+`data/gecad-community.db` is built from the unchanged source files with `mise run data`
 ([docs/features/simulation-data.md](docs/features/simulation-data.md)). If you use the data, cite the
 dataset (see [its README](data/source/gecad-energy-community-v1.5/README.md)).
 
@@ -100,7 +101,7 @@ dataset (see [its README](data/source/gecad-energy-community-v1.5/README.md)).
 ├── Utils/                  # periods, number formatting, logging helpers
 ├── lib/ActressMas/         # ActressMAS 3.1, vendored source
 ├── data/                   # source dataset, build script, SQLite database
-├── tools/                  # reference model, docs check, docs site, MLflow logging
+├── tools/                  # reference model, docs check, docs site, MLflow logging, central optimum
 ├── docs/                   # documentation (start at docs/index.md)
 ├── mise.toml, fnox.toml    # toolchain and tasks; settings and encrypted secrets
 ├── zensical.toml           # local docs site and its navigation

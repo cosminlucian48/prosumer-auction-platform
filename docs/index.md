@@ -17,6 +17,7 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 | [architecture.md](architecture.md) | Components, agents, data flow per tick, messages, runtime and tooling |
 | [features/simulation-run.md](features/simulation-run.md) | Ticks, horizon, running, output, baseline check |
 | [features/results.md](features/results.md) | Run folders, metrics, comparing runs in MLflow |
+| [features/central-optimum.md](features/central-optimum.md) | The most any coordination could gain, per price day |
 | [features/energy-settlement.md](features/energy-settlement.md) | Readings, battery rules, import/export, billing, energy balance check |
 | [features/community.md](features/community.md) | Which households take part: dataset or manual, batteries |
 | [features/simulation-data.md](features/simulation-data.md) | The dataset, the database build, the data model |

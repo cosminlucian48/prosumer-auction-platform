@@ -45,7 +45,9 @@ flowchart LR
 | Household agent | `Agents/Prosumer/ProsumerAgent.cs` | Collects readings and settles each tick ([features/energy-settlement.md](features/energy-settlement.md)) |
 | Components | `Agents/Prosumer/Components/` | Load and generator agents (shared base `ProsumerReadingAgent`) read the database; the battery agent owns the state of charge |
 | Grid agent | `Agents/Grid/GridAgent.cs` | Bills each household's import and export with its tariff; keeps totals |
+| Market prices | `Services/MarketDay.cs` | The day-ahead prices of the chosen price day, read once before the run |
 | Results | `Services/RunRecorder.cs`, `Services/RunFolder.cs`, `tools/log_run.py` | Collect what households and the grid report per tick, write the run folder after the run, copy it to MLflow ([features/results.md](features/results.md)) |
+| Central optimum | `tools/optimum.py` | The upper bound for a recorded baseline, outside the agents ([features/central-optimum.md](features/central-optimum.md)) |
 | Data access | `DatabaseConnections/DatabaseConnection.cs` | Read-only SQLite queries by household and period ([features/simulation-data.md](features/simulation-data.md)) |
 | Names and messages | `Constants/AgentNames.cs`, `Constants/MessageTypes.cs` | Every agent name and message action |
 | Helpers | `Utils/Utils.cs`, `Utils/MasLog.cs` | Periods, invariant number formatting and parsing; structured logging |

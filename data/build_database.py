@@ -1,4 +1,4 @@
-"""Build data/gecad-community.db from the GECAD energy community dataset (v1.5).
+"""Build data/gecad-community.db from the GECAD energy community dataset (v1.5) and OMIE market prices.
 
 Run with `mise run data` (or `python3 data/build_database.py`). Uses only the Python standard
 library. The source workbook is verified by checksum, every value is validated, and the database
@@ -7,6 +7,7 @@ is written to a temporary file first, so a failed run never leaves a half-built 
 Units: the source gives load and PV as kW (average power per 15-minute period) and battery
 capacities labelled "kW" that are kWh. The database stores energy per period in kWh
 (kWh = kW x 0.25) and battery capacity in kWh. See data/source/gecad-energy-community-v1.5/README.md.
+OMIE gives hourly prices in EUR/MWh; the database stores EUR/kWh per 15-minute period.
 """
 
 import hashlib
@@ -16,12 +17,16 @@ import sqlite3
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+from datetime import date, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "source" / "gecad-energy-community-v1.5" / "EC_EV_dataset (fixed error).xlsx"
 SOURCE_MD5 = "daaf8365feaca5808369ec573004a030"
 OUTPUT = HERE / "gecad-community.db"
+
+MARKET_SOURCE = HERE / "source" / "omie-day-ahead-2023"
+MARKET_FIRST, MARKET_LAST = date(2023, 1, 1), date(2023, 2, 28)  # winter, like the dataset's PV curve (ADR-009)
 
 HOUSEHOLDS = 250
 PERIODS = 96
@@ -148,6 +153,47 @@ def read_households(wb, models):
     return households
 
 
+def read_omie_file(day):
+    """{hour: EUR/MWh} for Portugal. Rows are year;month;day;hour;Portugal;Spain; hour 1 starts at 00:00 Spanish time."""
+    files = sorted(MARKET_SOURCE.glob(f"marginalpdbcpt_{day:%Y%m%d}.*"))
+    if len(files) != 1:
+        fail(f"market prices: expected one file for {day}, found {len(files)}")
+    lines = files[0].read_text(encoding="ascii").split()
+    if lines[0] != "MARGINALPDBCPT;" or lines[-1] != "*":
+        fail(f"market prices: unexpected layout in {files[0].name}")
+    prices = {}
+    for line in lines[1:-1]:
+        year, month, dom, hour, portugal = line.split(";")[:5]
+        if date(int(year), int(month), int(dom)) != day:
+            fail(f"market prices: {files[0].name} contains another day: {line}")
+        prices[int(hour)] = float(portugal)
+    if sorted(prices) != list(range(1, 25)):
+        fail(f"market prices: {files[0].name} doesn't have hours 1 to 24")
+    return prices
+
+
+def read_market_prices():
+    """{day: 24 hourly prices in EUR/kWh, Portuguese time}."""
+    days = {}
+    day = MARKET_FIRST
+    while day <= MARKET_LAST:
+        # Portugal is one hour behind Spain: its hour 0 is OMIE's hour 2, and its last hour is hour 1 of
+        # the next day's file.
+        today, tomorrow = read_omie_file(day), read_omie_file(day + timedelta(days=1))
+        days[day] = [price / 1000 for price in [*(today[h] for h in range(2, 25)), tomorrow[1]]]
+        day += timedelta(days=1)
+    return days
+
+
+def pick_price_days(days):
+    """Pick by rule, not by hand: the days with the smallest, median and largest price spread (ADR-009)."""
+    by_spread = sorted((max(prices) - min(prices), day) for day, prices in days.items())
+    return [(name, day.isoformat(), spread) for name, (spread, day) in (
+        ("small-spread", by_spread[0]),
+        ("median-spread", by_spread[len(by_spread) // 2]),
+        ("large-spread", by_spread[-1]))]
+
+
 def build():
     verify_source()
     wb = Workbook(SOURCE)
@@ -158,6 +204,9 @@ def build():
     pv_kw = read_matrix(wb, "PV", "PV")
     buy = read_matrix(wb, "Buy Price", "buy price")
     sell = read_matrix(wb, "Sell Price", "sell price")
+
+    market = read_market_prices()
+    price_days = pick_price_days(market)
 
     for name, matrix in (("load", load_kw), ("PV", pv_kw), ("buy price", buy), ("sell price", sell)):
         if any(v < 0 for v in matrix.values()):
@@ -187,6 +236,11 @@ def build():
             ProsumerId INTEGER NOT NULL, Period INTEGER NOT NULL,
             BuyEurPerKWh REAL NOT NULL, SellEurPerKWh REAL NOT NULL,
             PRIMARY KEY (ProsumerId, Period)) WITHOUT ROWID;
+        CREATE TABLE MarketPrice (
+            Date TEXT NOT NULL, Period INTEGER NOT NULL, EurPerKWh REAL NOT NULL,
+            PRIMARY KEY (Date, Period)) WITHOUT ROWID;
+        CREATE TABLE PriceDay (
+            Name TEXT PRIMARY KEY, Date TEXT NOT NULL, SpreadEurPerKWh REAL NOT NULL);
     """)
     db.executemany("INSERT INTO Metadata VALUES (?, ?)", [
         ("source", "GECAD energy community dataset v1.5, Zenodo doi:10.5281/zenodo.11351017, CC BY 4.0"),
@@ -194,6 +248,7 @@ def build():
         ("source_md5", SOURCE_MD5),
         ("period_minutes", "15"),
         ("energy_unit", "kWh per period (source kW x 0.25)"),
+        ("market_price_source", "OMIE day-ahead prices for Portugal, January-February 2023, www.omie.es"),
     ])
     db.executemany("INSERT INTO BatteryModel VALUES (?, ?, ?, ?, ?, ?)", [
         (m, v["name"], v["capacity_kwh"], v["max_charge_kw"], v["max_discharge_kw"], v["round_trip_efficiency"])
@@ -203,6 +258,9 @@ def build():
     db.executemany("INSERT INTO Load VALUES (?, ?, ?)", [(h, p, load_kw[(h, p)] * HOURS_PER_PERIOD) for h, p in keys])
     db.executemany("INSERT INTO Generation VALUES (?, ?, ?)", [(h, p, pv_kw[(h, p)] * HOURS_PER_PERIOD) for h, p in keys])
     db.executemany("INSERT INTO Tariff VALUES (?, ?, ?, ?)", [(h, p, buy[(h, p)], sell[(h, p)]) for h, p in keys])
+    db.executemany("INSERT INTO MarketPrice VALUES (?, ?, ?)", [
+        (day.isoformat(), p, prices[int(p * HOURS_PER_PERIOD)]) for day, prices in market.items() for p in range(PERIODS)])
+    db.executemany("INSERT INTO PriceDay VALUES (?, ?, ?)", price_days)
     db.commit()
     db.execute("VACUUM")
     db.close()
@@ -214,6 +272,8 @@ def build():
     print(f"wrote {OUTPUT.relative_to(HERE.parent)} ({OUTPUT.stat().st_size // 1024} KiB): "
           f"{len(households)} households ({with_pv} with PV, {with_battery} with a battery), "
           f"{PERIODS} periods, {len(models)} battery models; household 1 load {h1_load:.3f} kWh/day")
+    print(f"market prices: {len(market)} days; " + ", ".join(
+        f"{name} = {day} ({spread:.4f} EUR/kWh)" for name, day, spread in price_days))
 
 
 if __name__ == "__main__":

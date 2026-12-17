@@ -40,6 +40,12 @@ namespace ProsumerAuctionPlatform.Services
             return settings;
         }
 
+        /// <summary>
+        /// What is being simulated, including the price day: costs are only comparable between runs with
+        /// the same prices, so each price day is its own scenario (and its own experiment in MLflow).
+        /// </summary>
+        public string Scenario => $"{Run.Scenario}-{Simulation.PriceDay}";
+
         private void Validate()
         {
             Require(Simulation.Days >= 1, "Simulation:Days must be at least 1.");
@@ -49,6 +55,7 @@ namespace ProsumerAuctionPlatform.Services
             Battery.Validate("Battery");
             Require(Simulation.Mechanism == SimulationOptions.Baseline,
                 $"Simulation:Mechanism must be '{SimulationOptions.Baseline}'; no other mechanism exists yet.");
+            Require(!string.IsNullOrWhiteSpace(Simulation.PriceDay), "Simulation:PriceDay is required.");
             Require(IsSlug(Run.Scenario), "Run:Scenario may only contain letters, digits, '-' and '_'.");
             Require(IsSlug(RunName), "Run:Name may only contain letters, digits, '-' and '_'.");
 
@@ -85,6 +92,12 @@ namespace ProsumerAuctionPlatform.Services
         /// <summary>How households are coordinated. Only the baseline (each household alone) exists so far.</summary>
         public string Mechanism { get; set; } = Baseline;
 
+        /// <summary>
+        /// Which day's market prices to use: small-spread, median-spread or large-spread. Prices don't
+        /// influence the baseline's behaviour, only what its energy costs on the market.
+        /// </summary>
+        public string PriceDay { get; set; } = "median-spread";
+
         /// <summary>Simulated days; each day is 96 ticks of 15 minutes.</summary>
         public int Days { get; set; } = 1;
 
@@ -98,7 +111,7 @@ namespace ProsumerAuctionPlatform.Services
     /// <summary>How a run is labelled and where its results go (docs/features/results.md).</summary>
     public sealed class RunSettings
     {
-        /// <summary>What is being simulated; runs of the same scenario are compared with each other.</summary>
+        /// <summary>First part of the scenario's name; the price day is added to it.</summary>
         public string Scenario { get; set; } = "normal-day";
 
         /// <summary>Optional name; empty = the mechanism.</summary>

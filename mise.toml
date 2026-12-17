@@ -9,7 +9,7 @@ python = "3.14"   # data/build_database.py and tools/ (standard library only)
 uv = "0.13"       # runs the docs site (Zensical) and tools/log_run.py with their Python packages
 
 [tasks.data]
-description = "Rebuild data/gecad-community.db from the GECAD source workbook"
+description = "Rebuild data/gecad-community.db from the GECAD workbook and the OMIE price files"
 run = "python3 data/build_database.py"
 
 [tasks.reference]
@@ -36,6 +36,13 @@ run = "fnox exec -- dotnet run --project ProsumerAuctionPlatform.csproj"
 description = "Run the simulation and log the result to MLflow (start MLflow first: `mise run mlflow`)"
 run = [
   "fnox exec -- dotnet run --project ProsumerAuctionPlatform.csproj",
+  "uv run --script tools/log_run.py",
+]
+
+[tasks.optimum]
+description = "Compute the central optimum for the newest baseline run and log it to MLflow"
+run = [
+  "uv run --script tools/optimum.py",
   "uv run --script tools/log_run.py",
 ]
 

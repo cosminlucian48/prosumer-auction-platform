@@ -25,7 +25,9 @@ URL = os.environ.get("MLFLOW_TRACKING_URI") or "http://localhost:5050"
 MARKER = "mlflow.json"
 BATCH = 1000  # MLflow's limit of metrics per request
 
-os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"  # read when mlflow is imported
+# Both are read when mlflow is imported: no usage data sent out, no advice for coding agents in the output.
+os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
 
 
 def newest_folder():
@@ -62,10 +64,13 @@ def log(folder, client):
                 row.pop("time")
                 metrics += [Metric(f"tick/{k}", float(v), started, tick) for k, v in row.items()]
 
-        params = [Param(k, str(run[k])) for k in ("mechanism", "households", "days", "git_commit")]
+        params = [Param(k, str(run[k])) for k in ("mechanism", "price_day", "price_date", "households", "days", "git_commit")]
         tags = [RunTag(k, v) for k, v in values.items() if isinstance(v, str)]
         tags += [RunTag("run_folder", folder.name), RunTag("uncommitted_changes", str(run["uncommitted_changes"])),
                  RunTag("complete", str(run["complete_ticks"] == run["ticks"]))]
+
+        if "based_on" in run:  # the optimum names the baseline it was computed from
+            tags.append(RunTag("based_on", run["based_on"]))
 
         client.log_batch(run_id, params=params, tags=tags)
         for start in range(0, len(metrics), BATCH):

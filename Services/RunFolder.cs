@@ -21,7 +21,7 @@ namespace ProsumerAuctionPlatform.Services
             "load_kwh,pv_generation_kwh,battery_in_kwh,battery_out_kwh,battery_charge_kwh,import_kwh,export_kwh,cost_eur";
 
         /// <summary>Writes all files and returns the folder's path.</summary>
-        public static string Write(SimulationSettings settings, RunRecorder recorder, DateTimeOffset startedAt)
+        public static string Write(SimulationSettings settings, RunRecorder recorder, MarketDay market, DateTimeOffset startedAt)
         {
             string folder = CreateFolder(settings, startedAt);
             var community = Enumerable.Range(0, recorder.TotalTicks)
@@ -32,7 +32,10 @@ namespace ProsumerAuctionPlatform.Services
             var households = recorder.Households.Select(h => Totals(h, recorder)).ToList();
 
             File.WriteAllLines(Path.Combine(folder, "community_ticks.csv"),
-                community.Select(t => $"{t.Tick},{Utils.TimeOfDay(t.Tick)},{Row(t.Values)}").Prepend($"tick,time,{TickColumns}"));
+                community
+                    .Select(t => $"{t.Tick},{Utils.TimeOfDay(t.Tick)},{Row(t.Values)}," +
+                        $"{Utils.Num(market.PriceAt(t.Tick))},{Utils.Num(MarketCost(t.Tick, t.Values, market))}")
+                    .Prepend($"tick,time,{TickColumns},market_price_eur_per_kwh,market_cost_eur"));
 
             File.WriteAllLines(Path.Combine(folder, "household_ticks.csv"),
                 recorder.Households
@@ -42,13 +45,14 @@ namespace ProsumerAuctionPlatform.Services
 
             File.WriteAllLines(Path.Combine(folder, "households.csv"),
                 households.Select(HouseholdRow).Prepend(
-                    "household,has_pv,battery_capacity_kwh,load_kwh,pv_generation_kwh,battery_in_kwh,battery_out_kwh," +
+                    "household,has_pv,battery_capacity_kwh,battery_charging_efficiency,battery_discharging_efficiency," +
+                    "battery_max_charge_kw,battery_max_discharge_kw,load_kwh,pv_generation_kwh,battery_in_kwh,battery_out_kwh," +
                     "battery_charge_start_kwh,battery_charge_end_kwh,import_kwh,export_kwh,billed_eur"));
 
-            WriteJson(folder, "metrics.json", Metrics(households, community));
+            WriteJson(folder, "metrics.json", Metrics(households, community, market));
 
             // Last on purpose: a folder without run.json is an unfinished write.
-            WriteJson(folder, "run.json", Description(settings, recorder, startedAt, Path.GetFileName(folder), community.Count));
+            WriteJson(folder, "run.json", Description(settings, recorder, market, startedAt, Path.GetFileName(folder), community.Count));
             return folder;
         }
 
@@ -63,8 +67,14 @@ namespace ProsumerAuctionPlatform.Services
         }
 
         private static Dictionary<string, object> Metrics(
-            IReadOnlyList<HouseholdTotals> households, IReadOnlyList<(int Tick, HouseholdTick Values)> community)
+            IReadOnlyList<HouseholdTotals> households, IReadOnlyList<(int Tick, HouseholdTick Values)> community, MarketDay market)
         {
+            // Mechanisms are compared on the adjusted cost: without the battery term, simply draining the
+            // batteries would look like a gain (ADR-009).
+            double marketCost = community.Sum(t => MarketCost(t.Tick, t.Values, market));
+            double batteryDifference = households.Sum(h =>
+                (h.ChargeAtStart - h.ChargeAtEnd) * market.RefillPrice(h.Household.Battery?.ChargingEfficiency ?? 1));
+
             var metrics = new Dictionary<string, object>
             {
                 ["load_kwh"] = households.Sum(h => h.Sum.Load),
@@ -76,6 +86,9 @@ namespace ProsumerAuctionPlatform.Services
                 ["battery_charge_start_kwh"] = households.Sum(h => h.ChargeAtStart),
                 ["battery_charge_end_kwh"] = households.Sum(h => h.ChargeAtEnd),
                 ["billed_eur"] = households.Sum(h => h.Sum.CostEur ?? 0),
+                ["market_cost_eur"] = marketCost,
+                ["battery_difference_eur"] = batteryDifference,
+                ["adjusted_market_cost_eur"] = marketCost + batteryDifference,
                 ["max_energy_balance_error_kwh"] = households.Max(h => Math.Abs(h.Imbalance)),
             };
 
@@ -97,15 +110,18 @@ namespace ProsumerAuctionPlatform.Services
         }
 
         private static object Description(
-            SimulationSettings settings, RunRecorder recorder, DateTimeOffset startedAt, string folderName, int completeTicks)
+            SimulationSettings settings, RunRecorder recorder, MarketDay market, DateTimeOffset startedAt,
+            string folderName, int completeTicks)
         {
             var (commit, uncommittedChanges) = GitState();
             return new
             {
                 folder = folderName,
                 name = settings.RunName,
-                scenario = settings.Run.Scenario,
+                scenario = settings.Scenario,
                 mechanism = settings.Simulation.Mechanism,
+                price_day = market.Name,
+                price_date = market.Date,
                 started_at = startedAt.ToString("O", CultureInfo.InvariantCulture),
                 correlation_id = Utils.CorrelationId,
                 git_commit = commit,
@@ -137,9 +153,22 @@ namespace ProsumerAuctionPlatform.Services
         private static string HouseholdRow(HouseholdTotals h) => string.Join(',',
             h.Household.Name, h.Household.Capabilities.HasGenerator ? "true" : "false",
             Utils.Num(h.Household.Battery?.MaximumCapacity ?? 0),
+            // Efficiency 1 without a battery, so calculations over all households need no special case.
+            Utils.Num(h.Household.Battery?.ChargingEfficiency ?? 1), Utils.Num(h.Household.Battery?.DischargingEfficiency ?? 1),
+            Limit(h.Household.Battery?.MaxChargeKw), Limit(h.Household.Battery?.MaxDischargeKw),
             Utils.Num(h.Sum.Load), Utils.Num(h.Sum.Generation), Utils.Num(h.Sum.BatteryIn), Utils.Num(h.Sum.BatteryOut),
             Utils.Num(h.ChargeAtStart), Utils.Num(h.ChargeAtEnd),
             Utils.Num(h.Sum.Import), Utils.Num(h.Sum.Export), Utils.Num(h.Sum.CostEur ?? 0));
+
+        /// <summary>A power limit; empty = unlimited or no battery.</summary>
+        private static string Limit(double? kw) => kw is { } value ? Utils.Num(value) : "";
+
+        /// <summary>
+        /// What the community's net energy of one tick costs the VPP on the market; negative = it earns.
+        /// Households' imports and exports cancel out: the VPP supplies everyone and only trades the rest.
+        /// </summary>
+        private static double MarketCost(int tick, HouseholdTick community, MarketDay market) =>
+            (community.Import - community.Export) * market.PriceAt(tick);
 
         private static string Row(HouseholdTick t) => string.Join(',',
             Utils.Num(t.Load), Utils.Num(t.Generation), Utils.Num(t.BatteryIn), Utils.Num(t.BatteryOut),

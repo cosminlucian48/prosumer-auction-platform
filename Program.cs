@@ -33,17 +33,20 @@ try
     var startedAt = DateTimeOffset.Now;
     Log.Information("Environment {Environment}, Seq {SeqUrl}, run {CorrelationId}", environment, settings.Seq.Url, Utils.CorrelationId);
     var households = Community.Build(settings);
+    var market = MarketDay.Load(settings.Simulation.PriceDay);
     Log.Information("Simulating {Households} household(s) ({Source}), {WithPv} with PV, {WithBattery} with a battery, " +
         "for {Days} day(s) = {Ticks} ticks of {Minutes} min",
         households.Count, settings.Prosumers.Count > 0 ? "manual" : "dataset",
         households.Count(h => h.Capabilities.HasGenerator), households.Count(h => h.Battery != null),
         settings.Simulation.Days, settings.TotalTicks, Utils.MinutesPerTick);
 
+    Log.Information("Market prices: {PriceDay} ({Date})", market.Name, market.Date);
+
     var recorder = new RunRecorder(households, settings.TotalTicks);
     new World(settings, households, recorder).Start();
 
     if (!string.IsNullOrWhiteSpace(settings.Run.OutputFolder))
-        Log.Information("Run folder: {RunFolder}", RunFolder.Write(settings, recorder, startedAt));
+        Log.Information("Run folder: {RunFolder}", RunFolder.Write(settings, recorder, market, startedAt));
 
     Log.Information("Simulation finished");
 }

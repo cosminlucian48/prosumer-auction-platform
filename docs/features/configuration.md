@@ -26,9 +26,10 @@ syntax: `Simulation__Days=2` sets `Simulation:Days`.
 |---|---|---|
 | `Simulation:Days` | 1 | Length of the run (× 96 ticks) |
 | `Simulation:Mechanism` | `baseline` | How households are coordinated; only `baseline` exists so far |
+| `Simulation:PriceDay` | `median-spread` | Whose market prices to use: `small-spread`, `median-spread` or `large-spread` |
 | `Simulation:DelayAfterTurnMs` | 0 | Real-time pause per turn, only to watch a run |
 | `Simulation:HouseholdIds`, `Prosumers`, `Battery` | — | Which households and batteries; see [community.md](community.md#configuration) |
-| `Run:Scenario` | `normal-day` | Label; the experiment in MLflow. Letters, digits, `-` and `_` |
+| `Run:Scenario` | `normal-day` | Label; with the price day, the experiment in MLflow. Letters, digits, `-` and `_` |
 | `Run:Name` | empty = the mechanism | Label; part of the run folder's name. Letters, digits, `-` and `_` |
 | `Run:OutputFolder` | `./runs` | Where run folders go; empty = don't write them |
 | `Seq:Url` | `http://localhost:5341` | Log sink |

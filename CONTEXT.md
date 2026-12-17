@@ -65,13 +65,19 @@ _Avoid_: sell price (except as the database column name), feed-in factor.
 
 **Baseline**: Today's behaviour (battery first, then grid, no coordination), against which every change and mechanism is compared.
 
-**Central optimum** *(planned)*: The best result possible for the whole community when one planner controls every battery and knows the whole day in advance; the upper bound for every mechanism.
+**Central optimum**: The best result possible for the whole community when one planner controls every battery and knows the whole day in advance; the upper bound for every mechanism.
 _Avoid_: central optimisation (that is a mechanism the VPP can use), benchmark.
 
 **Reference model**: An independent plain-loop implementation of the baseline rules (`tools/reference_model.py`) whose totals must equal the simulation's.
 
 **Mechanism**: How households are coordinated in a run; today only the baseline.
 _Avoid_: strategy, policy (for the whole run).
+
+**Market price**: The wholesale day-ahead price (OMIE, Portugal) at which the VPP trades the community's net energy. A household's tariff is not a market price.
+
+**Price day**: The calendar day a run takes its market prices from, named after its price spread: small, median or large.
+
+**Adjusted market cost**: What the community's net energy costs on the market, plus the price of energy missing from the batteries at the end. Mechanisms are compared on it.
 
 **Scenario**: The circumstances a run simulates, e.g. a normal day. Runs of the same scenario are compared with each other.
 
@@ -109,8 +115,6 @@ Open questions for the project owner.
   business role? Proposed: VPP for the agent, aggregator only for the real-world role.
 - **"Option" vs "bid" / "offer".** When options are sent to a market they become bids. Keep
   "option" inside households and "bid" only for market messages?
-- **"Market price".** Reserved for the planned wholesale price; the current tariff is not a market
-  price. Agreed?
 - **`ProsumerAgent` naming.** The code says prosumer for every household. Rename to
   `HouseholdAgent` (and agent names `household<N>`) at some point, or keep the code names?
 - **Source "kW" capacities.** The dataset labels battery and EV capacities "kW"; they are treated as

@@ -196,8 +196,8 @@ Details and provenance: [research/datasets.md](research/datasets.md).
 - **Households:** GECAD energy community dataset (Zenodo, CC BY 4.0). 250 households with 15-minute
   load and PV, battery specs for ~150 households, PV for ~200, two EVs each (EV specs from v1.5).
 - **Household prices:** the dataset's two retail tariffs and its feed-in price (0.045 €/kWh).
-- **Prices for the VPP's market:** day-ahead prices (OMIE for Iberia, or ENTSO-E), stated as a
-  modelling assumption. Not in the project yet.
+- **Prices for the VPP's market:** OMIE day-ahead prices for three winter days of 2023, picked by rule
+  ([ADR-009](adr/ADR-009-money-flows-and-valuation.md)).
 - **Multi-day runs** (needed for learning strategies): a second source such as Ausgrid Solar Home,
   or the RWTH Aachen dynamic-price series. These are options listed in the datasets note.
 

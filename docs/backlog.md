@@ -20,8 +20,8 @@ research question has to be chosen for this phase.
 |---|---|---|
 | 1. Data correctness | ✅ Done 2026-12-17 | A 250-household day matches the reference model exactly |
 | 2. [Results in MLflow](features/results.md) | ✅ Done 2026-12-17 | Two runs can be compared in MLflow |
-| [3. Market price and central optimum](#step-3-market-price-and-central-optimum) | 🟡 Next | The largest possible gain over the baseline is known |
-| [4. Option model](#step-4-option-model) | ⚪ Planned | A baseline strategy built on options gives exactly today's totals |
+| 3. [Market price and central optimum](features/central-optimum.md) | ✅ Done 2026-12-17 | The largest possible gain over the baseline is known |
+| [4. Option model](#step-4-option-model) | 🟡 Next | A baseline strategy built on options gives exactly today's totals |
 | [5. VPP agent and protocol](#step-5-vpp-agent-and-protocol) | ⚪ Planned | The VPP dispatches households centrally, via options |
 | [6. Grid operator](#step-6-grid-operator) | ⚪ Planned | Congestion is detected, and the VPP follows the grid operator's requests |
 | [7. Revenue sharing and full comparison](#step-7-revenue-sharing-and-full-comparison) | ⚪ Planned | The whole chain runs, and is compared with the baseline and the optimum in MLflow |
@@ -44,16 +44,10 @@ Only the ongoing or next step is split into tasks; a later step gets its own whe
 start. Tick a task when it's finished, put 🔵 in front of the one being worked on, and update the
 step's status in the roadmap.
 
-### Step 3: Market price and central optimum
+### Step 4: Option model
 
-Design: [ADR-009](adr/ADR-009-money-flows-and-valuation.md). What is already known:
-[notes](#step-3-price-and-optimum).
-
-- [ ] **3.1** Market prices in the database, with the three price days picked by rule
-- [ ] **3.2** Market cost and adjusted market cost in every run's metrics
-- [ ] **3.3** Central optimum for a price day, checked against the baseline's rules
-- [ ] **3.4** The optimum as a run folder in MLflow, next to the baseline
-- [ ] **3.5** Record all three price days and judge whether the scenarios leave enough to gain
+Not split into tasks yet: [looking ahead](#looking-ahead) has to be decided first. What is already
+known: [notes](#step-4-options).
 
 ### Supporting tasks
 
@@ -64,24 +58,14 @@ Not tied to a step; do them when convenient.
   dataset paper or data sheets
 - [ ] **Before publishing the code:** choose a project licence (there is none yet), and settle the
   ActressMAS licence (its `LICENSE` file is Apache 2.0, its source headers say GNU GPL): ask the
-  author, or note the discrepancy in the thesis
+  author, or note the discrepancy in the thesis. Also check OMIE's terms for the price files in
+  `data/source/`
 
 ## Notes for later steps
 
 What is already known, as input for when the step starts.
 
-### Step 3: Price and optimum
-
-- Who pays whom, how leftover battery energy is priced, and which price days are used:
-  [ADR-009](adr/ADR-009-money-flows-and-valuation.md).
-- Price series: OMIE day-ahead prices (free download, Portuguese price zone; OMIE hours are Spanish
-  time, one hour ahead of Portugal). The dataset has no calendar date, but its PV curve (sun from
-  8:00 to 17:45) is a winter day, so the price days should be winter days too.
-- The optimum sees the whole day in advance, so it is an upper bound and not a strategy a real VPP
-  could follow. It can live outside the agents, next to the reference model.
-- If the optimum barely beats the baseline, change the scenarios before building the VPP.
-
-### Step 4: Option model
+### Step 4: Options
 
 - Decide first: [looking ahead](#looking-ahead).
 - Design question: a few discrete options per household per tick, or continuous amounts? A few
@@ -98,9 +82,9 @@ What is already known, as input for when the step starts.
 ### Step 6: Grid operator
 
 - Standard form: one transformer limit, and the grid operator always wins.
-- The limit still has to be chosen. Baseline community import peaks at about 373 kW, around 22:30. In
-  a prototype where households keep their retailer, a perfect planner kept within 250 kW at no cost; the limit only
-  started to cost money at about 225 kW.
+- The limit still has to be chosen. Baseline community import peaks at about 373 kW, around 22:30. The
+  central optimum goes far above that, and respecting a limit costs part of the gain
+  ([what each limit costs](features/central-optimum.md#results)). Add the limit to `tools/optimum.py`.
 
 ### Step 7: Revenue sharing and full comparison
 
@@ -177,6 +161,7 @@ Candidates for step 10, not planned yet. The owner decides which ones move to th
 | Shapley value as a sharing rule | A well-founded fairness reference |
 | Households that misreport their options | Tests how robust each mechanism is to strategic behaviour |
 | Forecast errors, opt-outs and lost messages | Tests how robust each mechanism is to a less ideal world |
+| Grid fee per imported kWh | Makes trading through the grid as expensive as it really is, so gains aren't overstated |
 | Battery wear cost | Stops strategies from cycling batteries for tiny gains |
 | Vary the community (share of batteries and PV, number of households) | Shows whether results hold beyond this one community |
 | Multi-day data | Firmer conclusions; needed for learning strategies |
@@ -189,7 +174,6 @@ Candidates for step 10, not planned yet. The owner decides which ones move to th
 |---|---|---|
 | Blocking SQLite reads inside agent turns | Slows large runs; holds the turn barrier | Step 5 |
 | One day of data; day 2 repeats day 1 | Limits conclusions and learning strategies | A multi-day source (e.g. Ausgrid) when needed; see [research/datasets.md](research/datasets.md) |
-| No wholesale market price | The VPP needs one to sell flexibility | Step 3 |
 | No test project | Only end-to-end checks (energy balance, reference model) | Step 4 |
 | Battery efficiency treated as round-trip; "kW" capacities read as kWh | Assumptions about the dataset | [Supporting task](#supporting-tasks) |
 | Batteries end the day emptier than they start | Distorts bills and comparisons | Priced in the results ([ADR-009](adr/ADR-009-money-flows-and-valuation.md)) |
