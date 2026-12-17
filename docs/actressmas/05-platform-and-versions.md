@@ -34,7 +34,7 @@ upstream commit 2026-02-20, "ActressMAS-PyLite"), apart from line endings in thr
 |---|---|
 | ActressMas.dll 3.0 / 3.1 | **.NET Framework 4.7.2**, old-style (non-SDK) csproj, C# 7.x features only, references `System.Windows.Forms`/`System.Drawing` (not used by the core classes) |
 | Examples | .NET Framework 4.7.2, Visual Studio 2017+. GUI examples use WinForms (Windows-only) |
-| This project | `net10.0` since 2026-12-11 (D2; SDK via mise, `global.json` 10.0.x, Docker `sdk:10.0`/`runtime:10.0`), building the vendored v3.1 source in `lib/ActressMas/` (SDK-style project, same target framework) through a `ProjectReference`. Until 2026-12-11 it consumed a net472 v3.0 DLL through a `HintPath` |
+| This project | `net10.0` since 2026-12-11 ([ADR-002](../adr/ADR-002-target-dotnet-10.md); SDK via mise, `global.json` 10.0.x, Docker `sdk:10.0`/`runtime:10.0`), building the vendored v3.1 source in `lib/ActressMas/` (SDK-style project, same target framework) through a `ProjectReference`. Until 2026-12-11 it consumed a net472 v3.0 DLL through a `HintPath` |
 
 ### Does a .NET Framework 4.7.2 DLL work on .NET 8/10?
 
@@ -61,7 +61,7 @@ v3.0 DLL with the .NET 10 SDK. The `BinaryFormatter` rows were not run; they fol
 
 ### .NET version → **.NET 10 (LTS)**
 
-> **Done (D2-A, 2026-12-11).** The project targets `net10.0`. The notes below are kept as background.
+> **Done ([ADR-002](../adr/ADR-002-target-dotnet-10.md), 2026-12-11).** The project targets `net10.0`. The notes below are kept as background.
 
 - .NET 8 LTS (current target) **went out of support on 10 November 2026**, as did .NET 9 (STS).
   The project now runs on an unsupported runtime.
@@ -88,7 +88,7 @@ Features that pay off for ActressMAS code:
 
 ### How to consume ActressMAS → vendor the 3.1 source (recommended) or swap the DLL (minimum)
 
-> **Done (D1-B, 2026-12-11):** the source lives in `lib/ActressMas/`; its `README.md` lists the
+> **Done ([ADR-001](../adr/ADR-001-vendor-actressmas-source.md), 2026-12-11):** the source lives in `lib/ActressMas/`; its `README.md` lists the
 > provenance and the rules for changing it. The options below are kept as background.
 
 **Minimum (5 minutes):** replace `/ActressMas.dll` with

@@ -24,7 +24,7 @@ download it from that URL.
 | [03-patterns-and-examples.md](03-patterns-and-examples.md) | Catalogue of the official examples and the reusable patterns in them (auctions, Contract Net, Yellow Pages, mechanism design, BDI, observables, mobility…), mapped to this project |
 | [04-pitfalls.md](04-pitfalls.md) | Gotchas and traps, including ones already present in this codebase |
 | [05-platform-and-versions.md](05-platform-and-versions.md) | Version history, target frameworks, .NET/C# recommendations, licensing, how to consume the library |
-| [open-decisions.md](open-decisions.md) | **Pending decisions** (library version, .NET target, distribution, reproducibility, message format, licence) and what to update — incl. `CLAUDE.md` and the `actressmas` skill — once each is made |
+| [../backlog.md](../backlog.md#open-decisions) | **Open decisions** D3–D6 (distribution, turns per tick and seeding, message format, licence). Decided ones are ADRs: [ADR-001](../adr/ADR-001-vendor-actressmas-source.md) (library), [ADR-002](../adr/ADR-002-target-dotnet-10.md) (.NET 10) |
 
 ---
 
@@ -125,8 +125,8 @@ These come from reading the framework source against the current code. See
 
 | Item | Recommendation |
 |---|---|
-| ActressMAS | **3.1** (latest), vendored as source in `lib/ActressMas/` (done, D1-B) |
-| Target framework | **.NET 10 (LTS, supported to Nov 2028)**, adopted 2026-12-11 (D2) |
+| ActressMAS | **3.1** (latest), vendored as source in `lib/ActressMas/` ([ADR-001](../adr/ADR-001-vendor-actressmas-source.md)) |
+| Target framework | **.NET 10 (LTS, supported to Nov 2028)**, adopted 2026-12-11 ([ADR-002](../adr/ADR-002-target-dotnet-10.md)) |
 | C# | 14 (the .NET 10 default). The framework itself is written in C# 7.3 style and needs nothing newer |
 | Execution mode for experiments | `parallel: false`, `randomOrder: true`, seeded `Random`, and a seeded RNG per agent |
 | Execution mode for demos and scale | `parallel: true`, only after agents are free of shared mutable state |

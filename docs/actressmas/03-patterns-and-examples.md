@@ -170,7 +170,7 @@ public override void ActDefault() { if (CanMove(next)) Move(next); }
 
 ## Mapping to this project's roadmap
 
-| Thesis feature (tasks/EPIC-*) | Closest ActressMAS example(s) | Notes |
+| Thesis feature (old epics, archived in `docs/archive/tasks/`) | Closest ActressMAS example(s) | Notes |
 |---|---|---|
 | Auction engine (EPIC-04) — Dutch, English, Vickrey, double auction | E05 ×3, E09 | No Dutch or double-auction example exists. Build them on Patterns 2, 3, 4 and 8 |
 | Settlement strategies (TASK-03) | E09 (VCG/Clarke), E04 (Shapley) | Shapley for coalition payouts, Clarke for truthful public-good decisions |

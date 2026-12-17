@@ -3,7 +3,7 @@ namespace ProsumerAuctionPlatform.Constants
     /// <summary>
     /// Message actions. A message is <c>"action tick value..."</c>: every message after <c>tick</c>
     /// carries the tick it belongs to. Numbers use <see cref="System.Globalization.CultureInfo.InvariantCulture"/>
-    /// (see <see cref="Utils.Num"/>). The protocol is described in docs/simulation/README.md.
+    /// (see <see cref="Utils.Num"/>). The protocol is described in docs/architecture.md.
     /// </summary>
     public static class MessageTypes
     {

@@ -14,7 +14,7 @@ closed source. We do adopt its **ideas**:
 3. pluggable evaluation strategies, starting from a baseline;
 4. aggregation as a system of systems.
 
-They are listed under [Ideas we adopt](#ideas-we-adopt).
+They are listed under [Ideas we adopt](#5-ideas-we-adopt).
 
 ---
 

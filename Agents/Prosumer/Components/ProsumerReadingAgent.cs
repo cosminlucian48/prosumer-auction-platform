@@ -36,7 +36,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
                     !Utils.TryParseTickValues(parameters, 0, out int tick, out _))
                     return;
 
-                // Known limitation: a blocking database read inside the turn (see docs/simulation).
+                // Known limitation: a blocking database read inside the turn (see docs/backlog.md).
                 int period = Utils.Period(tick);
                 double? value = Read(period);
                 if (value == null)

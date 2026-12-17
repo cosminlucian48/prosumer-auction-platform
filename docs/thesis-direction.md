@@ -120,9 +120,9 @@ exchange and its cost or value.
 6. **Final:** households and components apply the decision; energy and money are settled.
 
 This uses several ActressMAS turns per tick, the EOM's "iteration until final" idea. Two open
-decisions follow (see [actressmas/open-decisions.md](actressmas/open-decisions.md)):
-- **D4:** the turns per tick, and seeding.
-- **D5:** the message format; option sets strongly favour typed records.
+decisions follow (see the [backlog](backlog.md#open-decisions)):
+- **[D4](backlog.md#d4-turns-per-tick-and-seeding):** the turns per tick, and seeding.
+- **[D5](backlog.md#d5-message-format):** the message format; option sets strongly favour typed records.
 
 ### 5.4 Mechanisms to compare
 
@@ -216,19 +216,8 @@ No map-first demo with autonomous prosumer agents was found.
 
 ## 10. Build order
 
-Each step keeps the simulation working and documented. Today's behaviour becomes the baseline.
-
-| # | Step | Done when |
-|---|---|---|
-| 1 | ✅ **Data correctness** (done 2026-12-17): kW→kWh, real feed-in price, both tariffs, real PV/battery allocation with power limits; all 250 households from the dataset | A 250-household day runs with plausible totals (~24.5 kWh per household) and matches `tools/reference_model.py` exactly |
-| 2 | **Results output:** per-tick and per-run metrics plus an event log (CSV/JSON) | Two runs can be compared from files |
-| 3 | **Option model** for battery, PV, load; a baseline strategy that reproduces today's results exactly | Identical totals before and after |
-| 4 | **VPP agent and the options → decision protocol** (settle D4 turns per tick, D5 message format) | The VPP dispatches households via options |
-| 5 | **Grid-operator agent** with transformer limit and flexibility requests | Congestion is detected and requests flow |
-| 6 | **Mechanisms:** VPP coordination variants, market-vs-grid schemes, revenue sharing | All variants selectable by configuration |
-| 7 | **Experiments and analysis:** scenarios × mechanisms, against both baselines | Results tables and charts for the thesis |
-| 8 | *(Optional)* AI strategy and/or LLM household interface | Compared under the same scenarios |
-| 9 | *(Optional)* Replay demo from the event log | The demo replays a recorded run |
+The steps from today's code to the experiments, with their status, are in the
+[backlog](backlog.md#build-order).
 
 ## 11. Risks
 

@@ -97,7 +97,7 @@ Every item below comes from the v3.1 source (see [01](01-execution-model.md)), n
 
 ### F1 — The DLL in the repo root is v3.0 (resolved 2026-12-11)
 
-> **Resolved by decision D1-B.** The DLL is gone; the app now builds the unmodified v3.1 source in
+> **Resolved by [ADR-001](../adr/ADR-001-vendor-actressmas-source.md).** The DLL is gone; the app now builds the unmodified v3.1 source in
 > `lib/ActressMas/`. Kept below for the record.
 
 `/ActressMas.dll` (61,952 bytes) reports "ActressMas Version 3.0", contains `RunnableMas`,
@@ -119,7 +119,7 @@ swap is drop-in.
 
 > **Resolved.** `TickAgent` now broadcasts `tick n` from `ActDefault` once per turn, the world is
 > sequential (`parallel:false, randomOrder:false`) with `noTurns = ticks + 10`, and the run ends by
-> itself. See `docs/simulation/README.md`. Kept below for the record.
+> itself. See [features/simulation-run.md](../features/simulation-run.md). Kept below for the record.
 
 `Agents/Support/TickAgent.cs` starts `Task.Run(async … await Task.Delay(10_000))` in `Setup`
 and calls `Broadcast(...)` from the thread pool:

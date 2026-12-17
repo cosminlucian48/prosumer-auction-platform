@@ -22,7 +22,7 @@ Reference docs (read the relevant one before non-trivial work):
 | Protocol/architecture to copy (auctions, CNP, yellow pages, Zeuthen, Clarke tax, Shapley, BDI, observables, experiment harness) | `docs/actressmas/03-patterns-and-examples.md`, then the example source under `…/ActressMAS v3.1/Source Code and Examples/Examples/` |
 | Traps, and known issues in this codebase (F1–F5) | `docs/actressmas/04-pitfalls.md` |
 | Versions, .NET/C# targets, DLL vs vendored source, BinaryFormatter | `docs/actressmas/05-platform-and-versions.md` |
-| Pending decisions that may change the rules below (check status first) | `docs/actressmas/open-decisions.md` |
+| Decisions that shape the rules below (accepted ADRs, and open decisions D3–D6) | `docs/adr/overview.md`, `docs/backlog.md` |
 
 ## The API that exists (v3.x only)
 
@@ -91,10 +91,10 @@ timers, performative enums, directory facilitator, roles. Build those in user co
 - Every message after `tick` carries its tick index (`"action n values…"`); parse with `Utils.TryParseTickValues`,
   format numbers with `Utils.Num`. Agents tolerate 0-or-1-turn latency by keying state on the tick.
 - The world is sequential, insertion order, with a turn horizon (`ticks + 10`); the design is in
-  `docs/simulation/README.md`.
+  `docs/architecture.md`.
 - Log with `MasLog.Sent/Received/Event/InfoDebug/Debug` (Serilog → Seq), not `Console.WriteLine`.
 - Prosumer components are separate agents added by `World.AddProsumer`.
-- ActressMAS is the **unmodified v3.1 source in `lib/ActressMas/`** (decision D1-B). Don't edit it as a side effect.
+- ActressMAS is the **unmodified v3.1 source in `lib/ActressMas/`** (ADR-001). Don't edit it as a side effect.
   A deliberate framework change needs the user's agreement, keeps the original file header, is marked
   `// PROSUMER-CHANGE: <reason>`, and gets a row in `lib/ActressMas/README.md` ("Changes from upstream").
   Prefer subclassing `Agent`/`EnvironmentMas` over editing the framework.
@@ -114,5 +114,5 @@ timers, performative enums, directory facilitator, roles. Build those in user co
 - [ ] Randomness injectable/seedable; logic still correct with `parallel:false, randomOrder:true`.
 - [ ] Agents terminate (`Stop()`) or the run has a turn horizon.
 - [ ] Code that can throw (parsing, I/O) is caught inside the agent; no self-message loops.
-- [ ] New agent registered in `World` and documented in `docs/simulation/README.md`.
+- [ ] New agent registered in `World` and documented in `docs/architecture.md` (and the feature page).
 - [ ] Built it with `mise run build` (or `mise x -- dotnet build`)? Never claim an unverified build.

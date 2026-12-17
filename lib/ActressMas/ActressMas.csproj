@@ -17,7 +17,7 @@
     <!--
       CS1591/CS1572: upstream suppresses these too (missing/mismatched XML doc comments).
       The rest are obsolete APIs used only by the distribution code (ContainerServer/, ClientServer/),
-      which this project does not use (see docs/actressmas/open-decisions.md D3):
+      which this project does not use (see open decision D3 in docs/backlog.md):
         SYSLIB0011 BinaryFormatter (removed in .NET 9+), SYSLIB0050 Type.IsSerializable,
         SYSLIB0006 Thread.Abort (throws on .NET Core+), SYSLIB0057 X509Certificate2 constructor,
         CS0618 SslProtocols.Ssl3.

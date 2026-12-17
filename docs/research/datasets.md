@@ -2,7 +2,7 @@
 
 Research notes (December 2026): where the simulation's data comes from, problems found in how we
 use it, and candidate alternatives. The current data pipeline is described in
-[`../simulation/README.md`](../simulation/README.md#data).
+[`../features/simulation-data.md`](../features/simulation-data.md).
 
 ## 1. Current dataset: GECAD energy community
 
@@ -59,28 +59,20 @@ modelled.
   Provenance was traced through the workbook's metadata and by matching values. Those files were
   removed.
 
-### Problems found
+### Problems found and their status
 
-Status as of 2026-12-17: 1, 3, 4 and 5 are fixed; 2 (no wholesale price) and 6 (one day) remain.
+Found in the original hand-made extraction (December 2026). How each is handled now:
+[ADR-006](../adr/ADR-006-gecad-dataset-and-database.md),
+[features/simulation-data.md](../features/simulation-data.md).
 
-1. **Units (important).** The source labels `Load` and `PV` as **kW**: average power per
-   15-minute period. The simulation treats each value as **kWh per tick**.
-   - Energy per tick = kW × 0.25 h, so **all energy totals and bills are 4× too high**.
-   - Household 1's day is about 23 kWh, not the ~93–109 kWh the simulation reports.
-   - The source also labels battery capacities "kW" where kWh is meant.
-2. **The "market price" is a retail tariff.** `EnergyMarketPrices` is household 1's EDP
-   time-of-use tariff, not a wholesale market price. Only one of the two tariff profiles is used.
-3. **The feed-in price exists in the data** (0.045 €/kWh). Our `FeedInPriceFactor` (0.5 × price)
-   is an invented assumption.
-4. **Battery and PV allocation are ignored.** The dataset assigns batteries (with specs) to
-   about 150 households and PV to about 200. Our config invents a 20 kWh battery for prosumer 1.
-5. **Data hygiene:**
-   - `ProsumerLoads.csv` has 1,048,576 lines; everything after the 24,000 real rows is empty
-     `,,` padding up to Excel's row limit.
-   - `myDatabase.db` is 18 MB, of which about 93% is free space.
-   - The database has a few hand edits that differ from the source (e.g. prosumer 1 at midnight:
-     load 3.0 vs 1.557, generation 1 vs 0).
-6. **One day only.** Multi-day runs repeat the same 96 periods.
+| # | Problem | Status |
+|---|---|---|
+| 1 | **Units.** The source gives `Load` and `PV` as **kW** (average power per 15-minute period); they were read as kWh per tick, so all energy and bills were 4× too high (household 1: ~23 kWh/day, not ~93–109). The source also labels battery capacities "kW" where kWh is meant. | ✅ Fixed: the build script stores kWh (× 0.25); capacities are treated as kWh (assumption) |
+| 2 | **No wholesale price.** The price used was household 1's EDP time-of-use retail tariff. | Partly fixed: each household now uses its own tariff (two profiles). A wholesale price is still missing ([backlog](../backlog.md#known-limitations-and-technical-debt)) |
+| 3 | **Feed-in price ignored.** The dataset has a real feed-in price (0.045 €/kWh); an invented factor of 0.5 × price was used. | ✅ Fixed: exports earn the dataset's feed-in price |
+| 4 | **Battery and PV allocation ignored.** The dataset assigns batteries (with specs) to 150 households and PV to 200; the config invented a 20 kWh battery. | ✅ Fixed: households use their real allocation and battery models |
+| 5 | **Data hygiene.** A CSV padded with empty rows to Excel's row limit; an 18 MB database that was ~93% free space; a few hand edits that differed from the source (e.g. prosumer 1 at midnight). | ✅ Fixed: the database is rebuilt from the unchanged source (1.4 MB); the old files were removed |
+| 6 | **One day only.** Multi-day runs repeat the same 96 periods. | Open ([backlog](../backlog.md#known-limitations-and-technical-debt)) |
 
 ## 2. Reviewed: RWTH Aachen optimised prosumer profiles
 

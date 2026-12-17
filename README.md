@@ -1,230 +1,103 @@
 # Prosumer Auction Platform
 
-**A Multi-Agent Energy Trading Simulation for Dissertation Research**
+A master's dissertation project: a multi-agent simulation of households that consume, generate and
+store energy, built on the [ActressMAS](https://github.com/florinleon/ActressMas) .NET framework.
 
-## Project Overview
+**Today** the simulation runs a community of 250 households from the GECAD energy community dataset
+(15-minute data for one day): each household has separate load, PV and battery agents, settles its
+energy every tick (battery first, then grid), and a grid agent bills it with its own tariff. Runs
+are turn-based, repeatable, and end with energy totals and bills.
 
-A dissertation project: a multi-agent simulation of households (**prosumers**) that consume,
-generate and store energy, built on the [ActressMAS](https://github.com/florinleon/ActressMas)
-.NET framework. The long-term aim is to study energy trading between prosumers (auctions,
-negotiation, coalitions). The code currently implements the **core**, on which those will be
-built:
+**Direction:** a multi-agent virtual power plant (VPP) that coordinates the households' flexibility
+for market value and grid congestion ([docs/thesis-direction.md](docs/thesis-direction.md)).
 
-- Prosumers with separate **load, generator and battery agents**, driven by 15-minute data
-  for 250 households.
-- A simple **grid** that supplies and buys energy and bills each household.
-- A repeatable, turn-based run that stops by itself and reports energy totals and bills.
+Documentation: [docs/index.md](docs/index.md). Working rules: [AGENTS.md](AGENTS.md). Glossary:
+[CONTEXT.md](CONTEXT.md).
 
-How it works: [docs/simulation/README.md](./docs/simulation/README.md). Earlier designs
-(AI policy, auctions, VPP, backend, dashboard) are archived in
-[docs/archive/](./docs/archive/README.md).
+## Install
 
-## Getting Started
-
-### Prerequisites
-
-- **[mise](https://mise.jdx.dev)**: installs the project's tools from `mise.toml`
-  (.NET 10 SDK, [fnox](https://fnox.jdx.dev) for configuration and secrets, `age` for keys)
-- **Docker** and **Docker Compose** (for the containerised stack)
-- **Git**
-
-### First-time setup
+Prerequisites:
+- [mise](https://mise.jdx.dev): installs the project's tools from `mise.toml` (.NET 10 SDK,
+  [fnox](https://fnox.jdx.dev) for settings and secrets, `age` for keys, Python for the data build);
+- Docker with Docker Compose (for the container stack);
+- Git.
 
 ```bash
-mise install                                   # .NET 10 SDK, fnox, age
+mise install                                    # .NET 10 SDK, fnox, age, Python
 mkdir -p ~/.config/fnox
-mise x -- age-keygen -o ~/.config/fnox/age.txt # your personal key (keep it private, back it up)
+mise x -- age-keygen -o ~/.config/fnox/age.txt  # personal key for fnox secrets; keep it private, back it up
 ```
 
-To read the project's encrypted secrets, a person with access adds your public key
-(`mise x -- age-keygen -y ~/.config/fnox/age.txt`) to `recipients` in `fnox.toml` and runs
-`fnox reencrypt -p age`. See [Configuration](#configuration).
+No secrets are needed yet. Secrets and settings: [docs/features/configuration.md](docs/features/configuration.md).
 
-### Run it
+## Run
 
 ```bash
-mise run up      # Docker stack: app (dotnet watch) + Seq at http://localhost:5341 + SQLite volume
-mise run run     # or run the simulation directly on the host
-mise run build   # build the solution
+mise run run     # simulate on the host (a 250-household day takes a few seconds)
+mise run up      # or the Docker stack: app (dotnet watch) + Seq logs at http://localhost:5341
+mise run down    # stop the Docker stack
 mise tasks       # list all tasks
 ```
 
-The tasks wrap commands in `fnox exec`, which supplies the values from `fnox.toml` as
-environment variables. Without mise activated in your shell, prefix ad-hoc commands with
-`mise x --` (for example `mise x -- dotnet test`).
+The tasks wrap commands in `fnox exec`, which supplies the values from `fnox.toml` as environment
+variables. Without mise activated in your shell, prefix ad-hoc commands with `mise x --`.
 
-## Docker & Docker Compose
+Choose households or days with environment variables, e.g.
+`Simulation__Days=2 mise run run`; all keys: [docs/features/configuration.md](docs/features/configuration.md).
 
-### Docker Setup
+## Check
 
-The project includes a `Dockerfile` with multiple build targets:
+There is no test project yet. The checks are:
 
-- **dev**: Development image with live-reload and watch mode enabled
-- **release**: Optimized production build
+```bash
+mise run build        # expect 0 warnings
+mise run run          # expect "Energy balance OK for all 250 households"
+mise run reference    # independent reference model: totals must equal the run's
+mise run docs-check   # doc links, ADR overview, docs index
+```
 
-### Docker Compose Configuration
-
-The `docker-compose.yml` defines the complete development stack:
+## Docker Compose services
 
 | Service | Purpose | Port |
-|---------|---------|------|
-| `seq` | Centralized logging and event streaming | 5341 |
-| `sqlite-data` | Database volume manager | - |
-| `prosumer-dev` | Main application (dev mode) | - |
+|---|---|---|
+| `prosumer-dev` | The app in `dotnet watch`; the source is bind-mounted and the database is read from it | — |
+| `seq` | Log viewer | 5341 |
 
-**Key features**:
-- **Live code reloading**: Changes to `.cs` files automatically trigger rebuilds
-- **Volume management**: Source code and build artifacts in separate Docker volumes
-- **Environment configuration**: the container's Seq URL and database path are set in `docker-compose.yml`
-- **Cross-platform compatibility**: Works on Windows, macOS, and Linux
+## Data
 
-### Running with Docker Compose
+`data/gecad-community.db` is built from the unchanged source workbook with `mise run data`
+([docs/features/simulation-data.md](docs/features/simulation-data.md)). If you use the data, cite the
+dataset (see [its README](data/source/gecad-energy-community-v1.5/README.md)).
 
-```bash
-# Start all services (with fnox values)
-mise run up
-
-# View logs
-docker compose logs -f prosumer-dev
-
-# Stop services
-mise run down
-```
-
-`mise run up` is `fnox exec -- docker compose up --build`, so the values from `fnox.toml`
-(policy mode, AI settings, API key) reach the container. The container's Seq URL and database
-path are fixed in `docker-compose.yml`, because they belong to the Docker network.
-
-## Project Structure
+## Project structure
 
 ```
-├── Agents/                 # Agents: Prosumer (+ load, generator, battery), Grid, Tick
-├── Models/                 # Database row models
-├── Services/               # Configuration (SimulationSettings)
-├── Constants/              # Agent names and message types
-├── DatabaseConnections/    # Database abstraction and connection logic
-├── Utils/                  # Utility functions and helpers
-├── data/                   # Source dataset, database build script, SQLite database
-├── tools/                  # Verification tools (reference model of the baseline)
-├── docs/                   # Simulation design, ActressMAS reference, archive
-├── lib/ActressMas/         # ActressMAS 3.1 framework, vendored source (see its README)
-├── mise.toml               # Toolchain (.NET 10, fnox, age) and tasks
-├── fnox.toml               # Local settings and age-encrypted secrets
-├── Dockerfile              # Container image definition
-├── docker-compose.yml      # Development environment orchestration
-└── Program.cs              # Application entry point
+├── AGENTS.md, CONTEXT.md   # working rules, glossary (CLAUDE.md imports AGENTS.md)
+├── Program.cs, World.cs    # entry point, ActressMAS environment
+├── Agents/                 # household (+ load, generator, battery), grid, tick agents
+├── Constants/              # agent names, message types
+├── Services/               # settings, community composition
+├── DatabaseConnections/    # read-only SQLite access
+├── Utils/                  # periods, number formatting, logging helpers
+├── lib/ActressMas/         # ActressMAS 3.1, vendored source
+├── data/                   # source dataset, build script, SQLite database
+├── tools/                  # reference model, docs check
+├── docs/                   # documentation (start at docs/index.md)
+├── mise.toml, fnox.toml    # toolchain and tasks; settings and encrypted secrets
+└── Dockerfile, docker-compose.yml
 ```
-
-## Configuration
-
-Configuration uses one .NET configuration pipeline. Later sources override earlier ones:
-
-1. `appsettings.json`: shared defaults, committed
-2. `appsettings.{DOTNET_ENVIRONMENT}.json`: optional local overrides, git-ignored
-3. environment variables, normally supplied by **fnox** from `fnox.toml`
-
-`fnox.toml` holds two kinds of entries, injected by `fnox exec` (the mise tasks do this):
-
-- **Plain settings** such as `DOTNET_ENVIRONMENT`, `Seq__Url` and `Database__Path`, committed
-  in clear text. Any setting can be overridden this way (for example `Simulation__Days`).
-- **Secrets** (none are needed yet; API keys later), committed **encrypted with age**. They can only be
-  read with a private key whose public key is listed in `recipients`.
-
-Environment variables use the .NET nested-key syntax (`Simulation__Days` = `Simulation:Days`).
-The simulation's own settings are listed in [docs/simulation/README.md](./docs/simulation/README.md#configuration).
-
-```bash
-fnox set SOME_API_KEY        # add or change a secret (prompts; the value is never echoed)
-fnox check                    # verify everything resolves, printing no values
-fnox get Seq__Url             # read one value
-```
-
-Without mise activated in your shell, prefix these with `mise x --`.
-
-### Where to define each property
-
-1. **A secret** (API key, token, credential)? `fnox set NAME`. It is stored encrypted in `fnox.toml`.
-   Never put secrets in `appsettings*.json` or `docker-compose.yml`.
-2. **Part of the simulated model** (simulation length, batteries, prosumers)? `appsettings.json`.
-3. **About the environment** it runs in (environment name, endpoints, file paths)? A plain value
-   in `fnox.toml`. Container-network values are set in `docker-compose.yml`.
-4. **Only for your machine**? `fnox.local.toml` (git-ignored) or `appsettings.Development.json`
-   (git-ignored).
-
-## Documentation
-
-For in-depth documentation on specific topics, refer to:
-
-- [Documentation index](./docs/README.md)
-- [Simulation design](./docs/simulation/README.md): agents, per-tick protocol, rules, data, configuration
-- [ActressMAS reference](./docs/actressmas/README.md)
-- [Archived pre-simplification docs](./docs/archive/README.md)
-
-## Building & Publishing
-
-### Build the Solution
-
-```bash
-mise run build
-```
-
-### Publish Release Build
-
-```bash
-mise x -- dotnet publish ProsumerAuctionPlatform.csproj -c Release
-```
-
-### Watch Mode (Local Development)
-
-```bash
-mise x -- fnox exec -- dotnet watch run --project ProsumerAuctionPlatform.csproj
-```
-
-## Logging & Monitoring
-
-The application uses **Seq** for centralized structured logging:
-
-- **Console Output**: Real-time logs visible in terminal
-- **Seq Dashboard**: `http://localhost:5341` - Access complete event stream with filtering and analysis
-- **Structured Logging**: All events include context (agent names, energy amounts, prices, etc.)
 
 ## Troubleshooting
 
-### Docker Container Issues
-
 ```bash
-# Rebuild images without cache
-docker compose build --no-cache
-
-# Remove all containers and volumes
-docker compose down -v
-
-# View detailed logs
+mise doctor                       # toolchain ("mise is not activated" is expected; use mise run / mise x)
+mise x -- fnox doctor             # settings and secrets
+docker compose build --no-cache   # rebuild images
 docker compose logs -f prosumer-dev
-```
-
-### Build Failures
-
-```bash
-# Clean build artifacts
 mise x -- dotnet clean ProsumerAuctionPlatform.sln
-
-# Restore packages
-mise x -- dotnet restore ProsumerAuctionPlatform.sln
-
-# Check the toolchain and configuration
-mise doctor
-mise x -- fnox doctor
 ```
 
-## Research & Citation
+## Licence
 
-This is a dissertation project researching multi-agent energy trading systems. If you use this project for research or reference it in publications, please cite appropriately.
-
-## License
-
-This project is part of academic research. Use according to your institution's guidelines.
-
----
-
-**For more detailed information**, see the [comprehensive documentation](./docs/README.md).
+No licence has been chosen yet ([backlog](docs/backlog.md#project-licence)). The vendored ActressMAS
+source and the dataset keep their own licences.

@@ -77,7 +77,7 @@ namespace ProsumerAuctionPlatform.Agents.Grid
         private TariffRow TariffFor(string prosumer, int tick)
         {
             int period = Utils.Period(tick);
-            // Known limitation: a blocking database read inside the turn (see docs/simulation).
+            // Known limitation: a blocking database read inside the turn (see docs/backlog.md).
             TariffRow? tariff = AgentNames.TryGetProsumerId(prosumer, out int prosumerId)
                 ? DatabaseConnection.Instance.GetTariff(prosumerId, period)
                 : null;
