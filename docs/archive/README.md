@@ -14,3 +14,4 @@ wanted, move or rewrite it into the current docs.
 | `02-backend-interface-layer/` | Planned API, data services and SignalR hubs (never implemented) |
 | `03-web-dashboard/` | Planned dashboard components and visualisations (never implemented) |
 | `prosumer-component-behavior.md` | Old prosumer component protocol |
+| `dissertation-proposal-2026-09.md` | September 2026 review and proposed thesis directions (classical vs LLM agents). Superseded by [`../thesis-direction.md`](../thesis-direction.md) |
