@@ -88,6 +88,11 @@ carries the tick it belongs to.
 
 ## Data
 
+**Source:** the GECAD energy community dataset (250 households, one day at 15 minutes, Portugal),
+Faia, Gonçalves, Gomes & Vale (2023), *Data in Brief* 48, 109218, doi:10.1016/j.dib.2023.109218;
+data on Zenodo, CC BY 4.0. Provenance, versions and known problems:
+[`../research/datasets.md`](../research/datasets.md).
+
 SQLite file `myDatabase.db` (path `Database:Path`), read through
 `DatabaseConnections/DatabaseConnection.cs`:
 
@@ -141,6 +146,12 @@ Every message is logged (Serilog → console and Seq). The end summary lines sta
 
 ## Known limitations
 
+- **Energy units are off by 4×.** The source gives load and PV as kW (average power per 15 minutes),
+  but the simulation treats each value as kWh per tick. Energy totals and bills are therefore 4×
+  too high until the values are converted (kWh = kW × 0.25). See
+  [`../research/datasets.md`](../research/datasets.md#problems-found).
+- **The price is a retail tariff** (household 1's time-of-use tariff), not a wholesale market price,
+  and the feed-in factor is an assumption; the dataset has a real feed-in price (0.045 €/kWh).
 - **Blocking database reads** inside agent turns, one per reading and one per price slot. Fine
   at this size; preloading the data is the planned fix.
 - **String messages.** Typed `record` messages are open decision D5.
@@ -148,6 +159,8 @@ Every message is logged (Serilog → console and Seq). The end summary lines sta
   designed for it.
 - **No seeded randomness** yet, because nothing is random. When randomness arrives, decision D4
   covers seeding.
+- Planned direction for coordination (option model per component, "options → decision" per tick):
+  [`../research/energy-agents-and-eom.md`](../research/energy-agents-and-eom.md#ideas-we-adopt).
 - Open decisions D3–D6 are in [`../actressmas/open-decisions.md`](../actressmas/open-decisions.md).
 
 ## Adding an agent

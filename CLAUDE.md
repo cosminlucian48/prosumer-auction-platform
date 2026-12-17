@@ -29,7 +29,9 @@ Dissertation project: a multi-agent prosumer energy-trading / auction simulation
 - `lib/ActressMas/` — the ActressMAS 3.1 framework, vendored as **unmodified source** and built as its own project
   (decision D1). Read its `README.md` before changing anything there; prefer subclassing over editing.
 - `Utils/MasLog.cs` — structured Serilog helpers for message sent/received/events. Use them in agents.
-- `docs/` — design docs per layer; **`docs/actressmas/` is the framework reference.**
+- **Where the project is going: `docs/thesis-direction.md`** (master's dissertation: a multi-agent VPP of household
+  prosumers; research questions, design, build order). Read it before planning features.
+- `docs/` — `simulation/` (current design), `research/` (EOM, datasets), **`actressmas/` (framework reference)**.
 - `actress-mas-docs/` — git-ignored local mirror of https://github.com/florinleon/ActressMas (framework source
   v2.1/3.0/3.1, examples, lecture notes, manuals) plus the paper. Read-only reference; missing on a fresh clone.
   The app project excludes it (and `lib/`) from its default globs, and `.dockerignore` keeps it out of images.
