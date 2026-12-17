@@ -45,6 +45,7 @@ mise x -- fnox list           # names and providers, no values
 ```
 
 **Rules:**
+
 - Never put secrets in `appsettings*.json`, `docker-compose.yml` or docs.
 - Back up the age key; losing it means setting every secret again.
 - Giving someone access: add their public key to `recipients`, then `fnox reencrypt -p age`.

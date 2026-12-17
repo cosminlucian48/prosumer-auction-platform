@@ -24,7 +24,7 @@ Deciders: project owner
 - **Sequential, insertion-order execution** (`parallel: false, randomOrder: false`), so runs are
   repeatable.
 - **String messages** that carry their tick index, with numbers in the invariant culture. Typed
-  messages remain open decision D5 ([backlog](../backlog.md#d5-message-format)).
+  messages remain an open decision ([backlog](../backlog.md#vpp-protocol)).
 
 ## Alternatives considered
 
@@ -35,6 +35,7 @@ Deciders: project owner
 ## Consequences
 
 - ✅ About 1,300 lines; deterministic; ends by itself; known bugs gone.
-- ✅ Most of open decision D4's option A is in place ([backlog](../backlog.md#d4-turns-per-tick-and-seeding)).
+- ✅ One tick per turn, a fixed horizon and sequential runs are in place; several rounds per tick
+  remain an open decision ([backlog](../backlog.md#vpp-protocol)).
 - ❌ Agents do blocking SQLite reads inside their turns (fine at the current size).
 - ❌ Parallel mode isn't used.

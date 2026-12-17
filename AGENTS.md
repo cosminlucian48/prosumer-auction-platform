@@ -2,6 +2,11 @@
 
 This is a solo project: I approve all decisions, and skip the request template.
 
+- Propose ideas and improvements at any time, also unasked; note the good ones under
+  [Ideas and extensions](docs/backlog.md#ideas-and-extensions).
+- I decide what gets built and how. Don't drop or shrink a topic because of deadlines or feasibility:
+  state the trade-offs and leave the choice to me.
+
 Master's dissertation: a multi-agent simulation of households (load, PV, battery) on the
 **ActressMAS** .NET framework, heading towards a multi-agent VPP ([docs/thesis-direction.md](docs/thesis-direction.md)).
 Docs start at [docs/index.md](docs/index.md); terms are in [CONTEXT.md](CONTEXT.md).

@@ -12,4 +12,4 @@ Provenance and the change log: [README.md](README.md).
 4. `ActressMas.csproj` is ours (SDK-style, same target framework as the app); changing it is normal
    project work.
 5. The distribution code (`ContainerServer/`, `ClientServer/`) compiles but is unused and doesn't
-   work on .NET 10 (open decision [D3](../../docs/backlog.md#d3-distribution-and-mobile-agents)).
+   work on .NET 10 ([out of scope](../../docs/thesis-direction.md#4-scope)).

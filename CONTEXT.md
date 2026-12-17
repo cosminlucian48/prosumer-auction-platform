@@ -65,6 +65,9 @@ _Avoid_: sell price (except as the database column name), feed-in factor.
 
 **Baseline**: Today's behaviour (battery first, then grid, no coordination), against which every change and mechanism is compared.
 
+**Central optimum** *(planned)*: The best result possible for the whole community when one planner controls every battery and knows the whole day in advance; the upper bound for every mechanism.
+_Avoid_: central optimisation (that is a mechanism the VPP can use), benchmark.
+
 **Reference model**: An independent plain-loop implementation of the baseline rules (`tools/reference_model.py`) whose totals must equal the simulation's.
 
 ## Coordination *(planned)*

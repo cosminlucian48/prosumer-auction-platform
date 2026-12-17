@@ -8,7 +8,7 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 | Page | Content |
 |---|---|
 | [thesis-direction.md](thesis-direction.md) | Where the project is going: a multi-agent VPP of households; research questions, design, experiments, data, demo concept |
-| [backlog.md](backlog.md) | Planned work, open decisions, known limitations |
+| [backlog.md](backlog.md) | Roadmap and tasks with their status, open decisions, ideas, known limitations |
 
 ## How it works now
 
@@ -34,6 +34,7 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 | [ADR-005](adr/ADR-005-simplified-core.md) | Simplified, turn-based core with separate component agents |
 | [ADR-006](adr/ADR-006-gecad-dataset-and-database.md) | GECAD v1.5 dataset, SQLite built from the unchanged source |
 | [ADR-007](adr/ADR-007-thesis-direction-vpp.md) | Thesis direction: a multi-agent VPP of households |
+| [ADR-008](adr/ADR-008-mlflow-for-results.md) | Record every run in a run folder and in MLflow |
 
 ## Background research
 

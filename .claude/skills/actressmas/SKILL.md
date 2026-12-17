@@ -22,7 +22,7 @@ Reference docs (read the relevant one before non-trivial work):
 | Protocol/architecture to copy (auctions, CNP, yellow pages, Zeuthen, Clarke tax, Shapley, BDI, observables, experiment harness) | `docs/actressmas/03-patterns-and-examples.md`, then the example source under `…/ActressMAS v3.1/Source Code and Examples/Examples/` |
 | Traps, and known issues in this codebase (F1–F5) | `docs/actressmas/04-pitfalls.md` |
 | Versions, .NET/C# targets, DLL vs vendored source, BinaryFormatter | `docs/actressmas/05-platform-and-versions.md` |
-| Decisions that shape the rules below (accepted ADRs, and open decisions D3–D6) | `docs/adr/overview.md`, `docs/backlog.md` |
+| Decisions that shape the rules below (accepted ADRs, and open decisions) | `docs/adr/overview.md`, `docs/backlog.md` |
 
 ## The API that exists (v3.x only)
 

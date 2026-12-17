@@ -9,6 +9,7 @@ use it, and candidate alternatives. The current data pipeline is described in
 **Citation** (the authors ask that the paper be cited):
 Faia, R., Gonçalves, C., Gomes, L., Vale, Z. (2023). *Dataset of an energy community with prosumer
 consumption, photovoltaic generation, battery storage, and electric vehicles.* Data in Brief 48,
+
 109218. doi:10.1016/j.dib.2023.109218 (PMC10293983).
 
 **Data:** Zenodo, *A complete energy community dataset with photovoltaic generation, battery
@@ -98,6 +99,7 @@ household for one year**, at 15-minute resolution (35,040 rows, energy in **kWh*
 | Variants | EV charging, larger PV, fixed vs dynamic prices (`elec_price`), price breaks, interest rates |
 
 **Findings:**
+
 - Electricity demand depends **only on the number of residents** and is identical across years
   and equipment: about **6 distinct load profiles** in total.
 - There is **one PV profile** (one site, one weather year, ≈1,109 kWh per kWp).
@@ -107,6 +109,7 @@ household for one year**, at 15-minute resolution (35,040 rows, energy in **kWh*
 
 **Verdict:** not a replacement for GECAD. 250 households would be near-identical clones. It is
 valuable for:
+
 - a year of realistic **dynamic prices** and PV seasonality;
 - realistic **sizing** (battery capacity and inverter power, PV, heat pumps);
 - the **optimal dispatch as a benchmark**, a "central optimum" per archetype to compare agent
@@ -133,16 +136,16 @@ Not downloaded. Details come from the publishers' pages (December 2026) unless m
 ## 4. Recommendations
 
 1. **Now:** keep GECAD.
-   - Convert kW → kWh (× 0.25) when reading.
-   - Add the dataset citation to the simulation docs.
-   - Store the raw source (v1.5 workbook + description) in one place, e.g.
-     `data/source/gecad-energy-community-v1.5/`, with a README covering citation, version,
-     licence, checksum, units and what is extracted.
-   - Drop the v1.0 duplicate and the padded rows.
+    - Convert kW → kWh (× 0.25) when reading.
+    - Add the dataset citation to the simulation docs.
+    - Store the raw source (v1.5 workbook + description) in one place, e.g.
+      `data/source/gecad-energy-community-v1.5/`, with a README covering citation, version,
+      licence, checksum, units and what is extracted.
+    - Drop the v1.0 duplicate and the padded rows.
 2. **Next, with GECAD's own data:**
-   - real feed-in price (0.045 €/kWh);
-   - both tariff profiles;
-   - the dataset's battery and PV allocation and specs.
+    - real feed-in price (0.045 €/kWh);
+    - both tariff profiles;
+    - the dataset's battery and PV allocation and specs.
 3. **For multi-day experiments:** load and PV from **Ausgrid** (or HTW Berlin for European
    households), battery specs from GECAD, prices from **OMIE / ENTSO-E** or the RWTH dynamic price
    series. State the mixing of sources as a modelling assumption.

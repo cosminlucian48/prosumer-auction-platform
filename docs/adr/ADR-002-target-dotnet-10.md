@@ -35,4 +35,4 @@ Deciders: project owner
 
 - ✅ Supported runtime until November 2028; host builds work again.
 - ❌ ActressMAS distribution is unusable until `BinaryFormatter` and `Thread.Abort` are replaced
-  (open decision D3, [backlog](../backlog.md#d3-distribution-and-mobile-agents)).
+  ([out of scope](../thesis-direction.md#4-scope)).

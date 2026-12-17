@@ -22,16 +22,16 @@ They are listed under [Ideas we adopt](#5-ideas-we-adopt).
 
 - **Agent.HyGrid** was a German research project funded by the Federal Ministry for Economic
   Affairs. It was run by the University of Duisburg-Essen with EnFlex.IT and completed in January
-  2019. It built agent-based **active management of low-voltage distribution grids**, from
+    2019. It built agent-based **active management of low-voltage distribution grids**, from
   simulation to a field test. A follow-up project, InSekt, extended it to medium-voltage and
   district-heating networks.
 - **The toolchain has three layers:**
-  1. **Agent.Workbench (AWB)**: a multi-agent platform on top of **JADE** (FIPA-compliant Java
-     agents). [EnFlexIT/AgentWorkbench](https://github.com/EnFlexIT/AgentWorkbench), LGPL-2.1,
-     v3.0.0 (Nov 2025, Java 21), actively maintained.
-  2. **Energy Option Model (EOM)**: a standard description of what an energy system *can* do.
-  3. **Energy Agents** (the "HyGrid feature", this repository): one agent per energy system /
-     grid component.
+    1. **Agent.Workbench (AWB)**: a multi-agent platform on top of **JADE** (FIPA-compliant Java
+       agents). [EnFlexIT/AgentWorkbench](https://github.com/EnFlexIT/AgentWorkbench), LGPL-2.1,
+       v3.0.0 (Nov 2025, Java 21), actively maintained.
+    2. **Energy Option Model (EOM)**: a standard description of what an energy system *can* do.
+    3. **Energy Agents** (the "HyGrid feature", this repository): one agent per energy system /
+       grid component.
 
 ## 2. What is in the repository
 
@@ -136,6 +136,7 @@ ActressMAS, separate component agents, deterministic turn-based runs.
 A small typed C# model, not the full EOM standard.
 
 **Model:**
+
 - operating states, each with its power or energy per tick;
 - allowed transitions with min/max dwell time;
 - storage limits (capacity, efficiencies);
@@ -156,6 +157,7 @@ This replaces the hard-coded "battery first, then grid" rule with explicit, comp
 **Today:** each prosumer settles its own tick.
 
 **Proposed:**
+
 1. Each prosumer combines its components' options into **household options for the tick**, each
    with its grid exchange and cost. For example: *idle → import 2.0 kWh*, *discharge → import 0*,
    *charge from grid → import 5.5*.
@@ -164,6 +166,7 @@ This replaces the hard-coded "battery first, then grid" rule with explicit, comp
 
 **Why it matters for the thesis:** the option model stays the same while the **decision process is
 swapped**:
+
 - local greedy rule (the baseline);
 - price-signal response;
 - auction or market clearing;
@@ -175,8 +178,8 @@ fairly: same households, same options, different mechanism.
 
 **How it maps onto ActressMAS:** options go out in one turn and the decision arrives in the next.
 The EOM's `Iteration` / `Final` becomes **several turns per tick**: decide, check (e.g. against a
-grid limit), possibly decide again, then finalise. This gives open decision **D4** (turn-driven
-time) a concrete shape.
+grid limit), possibly decide again, then finalise. How many
+rounds a tick may take is part of the open [VPP protocol](../backlog.md#vpp-protocol) decision.
 
 ### 5.3 Pluggable evaluation strategies, baseline first
 
@@ -198,6 +201,7 @@ time) a concrete shape.
 
 An option set with costs is essentially a **bid curve**: "I can deliver 2 kWh at cost X, or 4 kWh
 at cost Y". When auctions return:
+
 - prosumers derive bids from their options;
 - the auctioneer is one more decision process (5.2).
 
@@ -225,9 +229,9 @@ ActressMAS protocol. It is a candidate coordination mechanism for the comparison
    prosumer deciding locally is the baseline.
 2. How many options per household per tick (a few discrete levels vs continuous amounts)? Fewer
    keeps the protocol and the logs readable.
-3. The turn budget per tick (D4): a fixed number of iterations, or "until no agent changes its
+3. The turn budget per tick ([VPP protocol](../backlog.md#vpp-protocol)): a fixed number of iterations, or "until no agent changes its
    choice"?
-4. Message format for option sets: this is where typed `record` payloads (open decision **D5**)
+4. Message format for option sets: this is where typed `record` payloads ([VPP protocol](../backlog.md#vpp-protocol))
    would pay off.
 
 ## References

@@ -13,3 +13,4 @@ in the [backlog](../backlog.md#open-decisions).
 | [ADR-005](ADR-005-simplified-core.md) | A simplified, turn-based core with separate component agents | Accepted | 2026-12-11 |
 | [ADR-006](ADR-006-gecad-dataset-and-database.md) | GECAD v1.5 as the dataset, SQLite built from the unchanged source | Accepted | 2026-12-17 |
 | [ADR-007](ADR-007-thesis-direction-vpp.md) | Thesis direction: a multi-agent VPP of households | Accepted | 2026-12-17 |
+| [ADR-008](ADR-008-mlflow-for-results.md) | Record every run in a run folder and in MLflow | Accepted | 2026-12-17 |

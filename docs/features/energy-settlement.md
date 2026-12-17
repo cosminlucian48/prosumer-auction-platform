@@ -10,9 +10,9 @@ bills the result with the household's tariff. Message flow: [architecture.md](..
 
 - **Units:** energy is kWh per 15-minute period; the battery's state of charge is kWh.
 - **Net energy** = PV generation − load.
-  - **Surplus:** `export = net − accepted` (what the battery took in).
-  - **Deficit:** `import = −net − delivered` (what the battery delivered).
-  - No battery, or net = 0: the battery is skipped.
+    - **Surplus:** `export = net − accepted` (what the battery took in).
+    - **Deficit:** `import = −net − delivered` (what the battery delivered).
+    - No battery, or net = 0: the battery is skipped.
 - **Battery charging:** of `accepted` kWh taken in, `accepted × ChargingEfficiency` is stored,
   limited by the free capacity and by `MaxChargeKw × 0.25 h` per tick.
 - **Battery discharging:** delivering `X` kWh removes `X / DischargingEfficiency` from storage,
@@ -44,4 +44,4 @@ bills the result with the household's tariff. Message flow: [architecture.md](..
 | Question | Owner |
 |---|---|
 | Is the dataset's battery efficiency really round-trip? | Project owner |
-| How settlement changes once households offer options to a VPP (backlog steps 3–4) | Project owner |
+| How settlement changes once households offer options to a VPP (backlog steps 4–5) | Project owner |

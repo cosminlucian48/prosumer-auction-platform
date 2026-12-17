@@ -7,6 +7,7 @@ refined as the work progresses; record major changes here.
 small-scale flexibility for market value and grid congestion.*
 
 **Constraints:**
+
 - Built on **ActressMAS** (the vendored v3.1 source in `lib/ActressMas/`).
 - AI is **optional**: a pluggable part, not a dependency (see [section 6](#6-where-ai-fits-optional)).
 - A visual demo is **nice to have** (see [section 9](#9-visual-demo-optional)).
@@ -18,6 +19,7 @@ small-scale flexibility for market value and grid congestion.*
 Many households now own flexible devices: home batteries, PV, EVs, heat pumps. Each is too small
 to matter on its own. A **virtual power plant (VPP)** bundles them and acts towards markets and
 grid operators as one larger plant. This thesis builds a VPP as a **multi-agent system**:
+
 - household agents describe what their devices *could* do (their **options**);
 - a VPP agent coordinates them to earn **market value**;
 - a grid-operator agent asks for flexibility when the local transformer is **congested**.
@@ -34,13 +36,13 @@ grid conflict**, and ways to **share revenue fairly**, all on the same household
   congestion management by distribution grid operators (not yet adopted as of June 2026). Member
   states must complete **national flexibility needs assessments by July 2026**.
 - **Germany's redispatch is moving towards small assets.**
-  - **Redispatch 2.0** (since October 2021) brings plants and storage of **≥100 kW** into
-    congestion management, on a cost basis.
-  - A market-based **"Redispatch 3.0"** for assets **below 100 kW** (household PV, batteries, EVs),
-    offered **through aggregators**, is being discussed. Its enactment wasn't confirmed at the time
-    of writing.
-  - Open problems named in that discussion: determining and verifying the flexibility of small
-    assets, and coordinating many of them. That is exactly a VPP of small prosumers.
+    - **Redispatch 2.0** (since October 2021) brings plants and storage of **≥100 kW** into
+      congestion management, on a cost basis.
+    - A market-based **"Redispatch 3.0"** for assets **below 100 kW** (household PV, batteries, EVs),
+      offered **through aggregators**, is being discussed. Its enactment wasn't confirmed at the time
+      of writing.
+    - Open problems named in that discussion: determining and verifying the flexibility of small
+      assets, and coordinating many of them. That is exactly a VPP of small prosumers.
 - **Aggregators and grid operators compete for the same flexibility.** An aggregator selling home
   batteries on the market can clash with the grid operator's congestion management. Local
   flexibility markets (GOPACS, Piclo, NODES, …) are emerging but are poorly integrated with
@@ -51,6 +53,9 @@ grid conflict**, and ways to **share revenue fairly**, all on the same household
   running real VPPs.
 
 ## 3. Research questions
+
+These are working questions. They become final after the literature deep dives
+([backlog](backlog.md#research-question-focus)).
 
 **Main question:** *How should a VPP coordinate many small prosumers so that it earns market value
 while also helping the grid operator manage congestion, and how do different coordination
@@ -77,6 +82,7 @@ mechanisms compare on revenue, grid safety and fairness towards households?*
 | A simple market: a price series plus grid-operator flexibility requests | Detailed market-clearing rules of real exchanges |
 | Deterministic, reproducible simulations (one day, then multi-day) | Live trading, forecasting models trained on large data |
 | Comparison of mechanisms against baselines | A production-grade VPP |
+| A simulation in a single process | Agents distributed across processes or machines (ActressMAS containers, mobile agents) |
 
 ## 5. System design
 
@@ -108,7 +114,7 @@ of the same idea:
 A household combines its components' options into **household options**, each with its grid
 exchange and its cost or value.
 
-### 5.3 Per-tick protocol: options → decision
+### 5.3 Per-tick protocol: options, then decision
 
 1. **Tick:** components read data and compute their options.
 2. **Options:** households send their options to the VPP.
@@ -119,12 +125,19 @@ exchange and its cost or value.
    (bounded number of rounds).
 6. **Final:** households and components apply the decision; energy and money are settled.
 
-This uses several ActressMAS turns per tick, the EOM's "iteration until final" idea. Two open
-decisions follow (see the [backlog](backlog.md#open-decisions)):
-- **[D4](backlog.md#d4-turns-per-tick-and-seeding):** the turns per tick, and seeding.
-- **[D5](backlog.md#d5-message-format):** the message format; option sets strongly favour typed records.
+Options only describe the next tick, while batteries earn money across the day; how the VPP looks
+ahead is an [open decision](backlog.md#looking-ahead).
+
+This uses several ActressMAS turns per tick, the EOM's "iteration until final" idea. The
+maximum number of rounds and the message format are still open
+([VPP protocol](backlog.md#vpp-protocol)).
 
 ### 5.4 Mechanisms to compare
+
+The standard implementation ([phase 1](backlog.md#phase-1-standard-implementation)) covers
+coordination (a) and (b), conflict scheme (a), and equal and proportional sharing. Which other
+variants follow is decided after the literature deep dives
+([phase 2](backlog.md#phase-2-literature-and-depth)).
 
 | Dimension | Variants |
 |---|---|
@@ -154,12 +167,15 @@ experiments remain reproducible.
 ## 7. Experiments
 
 **Baselines:**
+
 - **No coordination:** each household alone, battery first, then grid. This is today's behaviour.
-- **Central optimum:** an upper bound for what coordination can achieve.
+- **Central optimum:** an upper bound for what coordination can achieve. It knows the whole day in
+  advance. It is computed before the VPP is built, to check that the scenarios leave something to gain.
 
 **Scenarios:**
+
 - normal day;
-- congested evening (tight transformer limit, many EVs);
+- congested evening (tight transformer limit; with EVs once they are modelled);
 - price spike;
 - "cut the grid" stress test (optional).
 
@@ -179,12 +195,9 @@ Details and provenance: [research/datasets.md](research/datasets.md).
 
 - **Households:** GECAD energy community dataset (Zenodo, CC BY 4.0). 250 households with 15-minute
   load and PV, battery specs for ~150 households, PV for ~200, two EVs each (EV specs from v1.5).
-- **Must fix first:**
-  - load and PV are **kW**, so they must be converted to kWh per tick (× 0.25);
-  - use the dataset's real **feed-in price** (0.045 €/kWh) and both retail tariffs;
-  - take each household's real battery and PV allocation.
-- **Prices for the VPP's market:** the retail tariff to start; later day-ahead prices (OMIE for
-  Iberia or ENTSO-E), stated as a modelling assumption.
+- **Household prices:** the dataset's two retail tariffs and its feed-in price (0.045 €/kWh).
+- **Prices for the VPP's market:** day-ahead prices (OMIE for Iberia, or ENTSO-E), stated as a
+  modelling assumption. Not in the project yet.
 - **Multi-day runs** (needed for learning strategies): a second source such as Ausgrid Solar Home,
   or the RWTH Aachen dynamic-price series. These are options listed in the datasets note.
 
@@ -193,6 +206,7 @@ Details and provenance: [research/datasets.md](research/datasets.md).
 The goal is to make the agents' coordination understandable at a glance.
 
 **Concept:**
+
 1. **Street map:** houses coloured by state (importing, exporting, charging), battery-level rings,
    and a transformer gauge turning green, yellow or red.
 2. **VPP control room:** flexibility available vs sold vs delivered, the market price, the grid
@@ -207,6 +221,7 @@ to a file; a static web page **replays** it. Runs are deterministic, so replays 
 needs no live connection and can't affect experiments.
 
 **Similar work found:**
+
 - Interreg CoPower's online community-VPP demonstration;
 - Next Kraftwerke's interactive VPP explainer;
 - TU Delft's Illuminator teaching tool;
@@ -214,16 +229,16 @@ needs no live connection and can't affect experiments.
 
 No map-first demo with autonomous prosumer agents was found.
 
-## 10. Build order
+## 10. Roadmap
 
-The steps from today's code to the experiments, with their status, are in the
-[backlog](backlog.md#build-order).
+The steps from today's code to the final experiments, with their status, are in the
+[backlog](backlog.md#roadmap).
 
 ## 11. Risks
 
 | Risk | Mitigation |
 |---|---|
-| Scope creep (too many mechanisms) | Fix the minimum set: baseline, central optimum, one bidding mechanism, one conflict scheme; add more only when these work |
+| Scope creep (too many mechanisms) | Finish the standard implementation ([section 5.4](#54-mechanisms-to-compare)) before any extension |
 | One day of data limits conclusions | Start with one day for mechanisms; add a multi-day source before learning strategies |
 | Central optimisation becomes complex | Start with a greedy or heuristic optimum; an exact optimum only if needed |
 | Shapley value is exponential | Small coalitions, or sampling-based approximation |
@@ -232,6 +247,7 @@ The steps from today's code to the experiments, with their status, are in the
 ## References
 
 **VPPs, redispatch and policy**
+
 - ACER, [Recommendation 01/2025 on the Network Code on Demand Response](https://www.acer.europa.eu/sites/default/files/documents/Recommendations/ACER_Recommendation_01-2025_Demand_Response_Network_Code.pdf);
   CIGRE Electra (June 2026), [From fragmentation to coordination](https://electra.cigre.org/346-june-2026/one-grid/from-fragmentation-to-coordination-how-the-network-code-on-demand-response-reshapes-demand-side-flexibility-in-europe)
 - ACER, [EU-wide methodology to assess national flexibility needs](https://www.acer.europa.eu/news/acer-approves-eu-wide-methodology-assess-national-electricity-flexibility-needs)
@@ -243,12 +259,14 @@ The steps from today's code to the experiments, with their status, are in the
 - Fraunhofer IEE, [EnergyConnect VPP](https://www.iee.fraunhofer.de/en/application-fields/energy-economics/energyconnect.html)
 
 **Aggregators, grid operators and local flexibility markets**
+
 - [TU Delft thesis: residential batteries and congestion management](https://repository.tudelft.nl/file/File_3d87021e-f305-4b38-99e6-46b38272d0b9?preview=1)
 - [Papavasiliou: local flexibility platforms (DIW workshop, 2025)](https://www.diw.de/documents/dokumentenarchiv/17/diw_01.c.969305.de/20250702_localflexplatforms_usnodal_anthonypapavasiliou.pdf)
 - [FLEXGRID, CIRED 2023](https://iris.polito.it/bitstream/11583/2985295/2/v_Submission_Full_paper_cired2023_%20FLEXGRID_Business%2c%20Regulatory%2c%20and%20Technica...rkets%20copia.pdf)
 - [Market mechanism for grid-aware dispatch of aggregators (arXiv 2207.04528)](https://arxiv.org/pdf/2207.04528)
 
 **Coordination and option models**
+
 - Derksen & Unland (2016), *The EOM*, FedCSIS, doi:10.15439/2016F392; details in
   [research/energy-agents-and-eom.md](research/energy-agents-and-eom.md)
 - Kok, Warmer & Kamphuis (2005), *PowerMatcher: Multiagent Control in the Electricity
@@ -257,11 +275,13 @@ The steps from today's code to the experiments, with their status, are in the
   [S2 overview (OpenADR Users Conference)](https://www.openadr.org/assets/2_2_3_S2%20overview%20-%20OpenADR%20Users%20Conference.pdf)
 
 **Fairness in flexibility allocation**
+
 - [Fair Mechanisms for Smart Grid Congestion Management (TU Delft)](https://repository.tudelft.nl/record/uuid:bb3f0f87-ea66-4e75-b414-21425344248e);
   CWI publications [32687](https://ir.cwi.nl/pub/32687/32687D.pdf), [31746](https://ir.cwi.nl/pub/31746/31746.pdf)
 - [Welfarist control design (arXiv 2606.23931)](https://arxiv.org/pdf/2606.23931)
 
 **AI and LLM agents in energy**
+
 - [Grid-Agent (arXiv 2508.05702)](https://arxiv.org/abs/2508.05702)
 - [Behavioral Generative Agents for Power Dispatch and Auction (arXiv 2603.08477)](https://arxiv.org/abs/2603.08477)
 - [From user preferences to optimization constraints using LLMs (arXiv 2503.21360)](https://arxiv.org/abs/2503.21360);
@@ -270,6 +290,7 @@ The steps from today's code to the experiments, with their status, are in the
   [LLMs for agentic home energy management (arXiv 2607.04569)](https://arxiv.org/abs/2607.04569)
 
 **Demos**
+
 - [Interreg CoPower: online community VPP demonstration](https://www.interreg-npa.eu/projects/copower/home/outputs-results/)
 - [TU Delft: Illuminator](https://repository.tudelft.nl/record/uuid:4749f800-1b65-4dc9-8c19-279dc914ce89)
 - [Dashboard for multi-agent simulation outputs (arXiv 2506.20400)](https://web3.arxiv.org/pdf/2506.20400)

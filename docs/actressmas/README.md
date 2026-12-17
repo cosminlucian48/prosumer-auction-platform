@@ -24,7 +24,7 @@ download it from that URL.
 | [03-patterns-and-examples.md](03-patterns-and-examples.md) | Catalogue of the official examples and the reusable patterns in them (auctions, Contract Net, Yellow Pages, mechanism design, BDI, observables, mobility…), mapped to this project |
 | [04-pitfalls.md](04-pitfalls.md) | Gotchas and traps, including ones already present in this codebase |
 | [05-platform-and-versions.md](05-platform-and-versions.md) | Version history, target frameworks, .NET/C# recommendations, licensing, how to consume the library |
-| [../backlog.md](../backlog.md#open-decisions) | **Open decisions** D3–D6 (distribution, turns per tick and seeding, message format, licence). Decided ones are ADRs: [ADR-001](../adr/ADR-001-vendor-actressmas-source.md) (library), [ADR-002](../adr/ADR-002-target-dotnet-10.md) (.NET 10) |
+| [../backlog.md](../backlog.md#open-decisions) | **Open decisions**, including the VPP protocol (rounds per tick, message format). Decided ones are ADRs: [ADR-001](../adr/ADR-001-vendor-actressmas-source.md) (library), [ADR-002](../adr/ADR-002-target-dotnet-10.md) (.NET 10) |
 
 ---
 

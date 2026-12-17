@@ -99,7 +99,7 @@ sequenceDiagram
 
 Plain strings `"action tick values…"` from `Constants/MessageTypes.cs`; every message after `tick`
 carries its tick. Numbers always use the invariant culture (`Utils.Num`, `Utils.TryParseTickValues`).
-Typed messages are open decision [D5](backlog.md#d5-message-format).
+Typed messages are part of the open [VPP protocol](backlog.md#vpp-protocol) decision.
 
 | Message | From → To | Meaning |
 |---|---|---|

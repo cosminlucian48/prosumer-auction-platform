@@ -21,6 +21,7 @@ mise run data        # = python3 data/build_database.py
 ```
 
 The script:
+
 - verifies the workbook's MD5 checksum (Zenodo v1.5);
 - checks the sheet layouts, the household and period ids, non-negative values, battery flags
   against battery models, and that there is no PV production without a PV allocation;
@@ -58,7 +59,7 @@ aren't extracted yet.
 | What | Why | Replaced by |
 |---|---|---|
 | One day of data, repeated for multi-day runs | The dataset covers one day | A multi-day source when needed ([backlog](../backlog.md#known-limitations-and-technical-debt)) |
-| No wholesale price | Not needed until the VPP sells flexibility | OMIE day-ahead prices (backlog steps 4–6) |
+| No wholesale price | Not needed until the VPP sells flexibility | OMIE day-ahead prices (backlog step 3) |
 
 ## Open questions
 

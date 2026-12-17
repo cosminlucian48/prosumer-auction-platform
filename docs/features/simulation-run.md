@@ -24,9 +24,9 @@ mise run down   # stop the stack
 ## Output
 
 - **Console** (Information and above): the run settings, then the end summary:
-  - `Community:` totals for all households (load, PV generation, battery in/out, import, export);
-  - `Energy balance OK for all N households`, or an error naming how many failed;
-  - `Grid summary:` ticks settled, total import/export, net from grid, total billed.
+    - `Community:` totals for all households (load, PV generation, battery in/out, import, export);
+    - `Energy balance OK for all N households`, or an error naming how many failed;
+    - `Grid summary:` ticks settled, total import/export, net from grid, total billed.
 - **Seq** (Debug and above): additionally every message, per-household `Summary prosumer…` lines,
   per-household `Grid bill …` lines, and a per-tick grid line.
 
@@ -51,11 +51,10 @@ Current baseline (1 day, 250 households): import 3,398.087 kWh, export 341.492 k
 
 | What | Why | Replaced by |
 |---|---|---|
-| Results only in logs | No results output yet | Run-folder files (backlog step 2) |
+| Results only in logs | No results output yet | Run folder and MLflow ([ADR-008](../adr/ADR-008-mlflow-for-results.md), backlog step 2) |
 
 ## Open questions
 
 | Question | Owner |
 |---|---|
-| Turns per tick once the protocol needs several rounds; seeding ([D4](../backlog.md#d4-turns-per-tick-and-seeding)) | Project owner |
-| Results tooling: files only, or files + MLflow ([backlog](../backlog.md#results-tooling)) | Project owner |
+| Turns per tick once the protocol needs several rounds ([VPP protocol](../backlog.md#vpp-protocol)) | Project owner |

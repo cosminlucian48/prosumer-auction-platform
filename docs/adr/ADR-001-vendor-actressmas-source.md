@@ -24,7 +24,7 @@ Deciders: project owner
   in [`lib/ActressMas/README.md`](../../lib/ActressMas/README.md) (rules:
   [`lib/ActressMas/AGENTS.md`](../../lib/ActressMas/AGENTS.md)). Prefer subclassing over editing.
 - The distribution code is kept, compiles, and is unused. Its obsolete-API warnings are suppressed
-  in `ActressMas.csproj`. Making it work is open decision D3 ([backlog](../backlog.md#d3-distribution-and-mobile-agents)).
+  in `ActressMas.csproj`. Making it work is [out of scope](../thesis-direction.md#4-scope).
 - The app project excludes `lib/**` (and the local `actress-mas-docs/**`) from its default globs.
 
 ## Alternatives considered
@@ -38,5 +38,5 @@ Deciders: project owner
 - ✅ The framework can be read, debugged and extended; the distribution code is fixable if needed.
 - ✅ It builds for whatever .NET version the app uses ([ADR-002](ADR-002-target-dotnet-10.md)).
 - ❌ About 5,400 lines of third-party code in the repo; warnings suppressed in unused code.
-- ❌ Licence ambiguity: upstream `LICENSE` is Apache 2.0, file headers say GPL (open decision D6,
-  [backlog](../backlog.md#d6-actressmas-licence)).
+- ❌ Licence ambiguity: upstream `LICENSE` is Apache 2.0, file headers say GPL (to settle before
+  publishing, [backlog](../backlog.md#supporting-tasks)).

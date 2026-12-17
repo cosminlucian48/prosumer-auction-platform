@@ -99,5 +99,5 @@ mise x -- dotnet clean ProsumerAuctionPlatform.sln
 
 ## Licence
 
-No licence has been chosen yet ([backlog](docs/backlog.md#project-licence)). The vendored ActressMAS
+No licence has been chosen yet ([backlog](docs/backlog.md#supporting-tasks)). The vendored ActressMAS
 source and the dataset keep their own licences.
