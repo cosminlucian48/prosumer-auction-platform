@@ -240,3 +240,7 @@ ActressMAS\ v3.0
 
 # Vendored ActressMAS reference material (kept locally, not versioned)
 actress-mas-docs/
+
+# Local docs site (mise run docs)
+/.docs-site/
+/.cache/

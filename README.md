@@ -17,13 +17,14 @@ Documentation: [docs/index.md](docs/index.md). Working rules: [AGENTS.md](AGENTS
 ## Install
 
 Prerequisites:
+
 - [mise](https://mise.jdx.dev): installs the project's tools from `mise.toml` (.NET 10 SDK,
-  [fnox](https://fnox.jdx.dev) for settings and secrets, `age` for keys, Python for the data build);
+  [fnox](https://fnox.jdx.dev) for settings and secrets, `age` for keys, Python for the data build, uv for the docs site);
 - Docker with Docker Compose (for the container stack);
 - Git.
 
 ```bash
-mise install                                    # .NET 10 SDK, fnox, age, Python
+mise install                                    # .NET 10 SDK, fnox, age, Python, uv
 mkdir -p ~/.config/fnox
 mise x -- age-keygen -o ~/.config/fnox/age.txt  # personal key for fnox secrets; keep it private, back it up
 ```
@@ -53,8 +54,16 @@ There is no test project yet. The checks are:
 mise run build        # expect 0 warnings
 mise run run          # expect "Energy balance OK for all 250 households"
 mise run reference    # independent reference model: totals must equal the run's
-mise run docs-check   # doc links, ADR overview, docs index
+mise run docs-check   # doc links, ADR overview, docs index, site navigation, list formatting
 ```
+
+## Read the docs
+
+```bash
+mise run docs   # local site with navigation and search at http://localhost:8000; Ctrl+C stops it
+```
+
+Edits and new pages show up live. The site stays on your machine.
 
 ## Docker Compose services
 
@@ -81,9 +90,10 @@ dataset (see [its README](data/source/gecad-energy-community-v1.5/README.md)).
 ├── Utils/                  # periods, number formatting, logging helpers
 ├── lib/ActressMas/         # ActressMAS 3.1, vendored source
 ├── data/                   # source dataset, build script, SQLite database
-├── tools/                  # reference model, docs check
+├── tools/                  # reference model, docs check, docs site
 ├── docs/                   # documentation (start at docs/index.md)
 ├── mise.toml, fnox.toml    # toolchain and tasks; settings and encrypted secrets
+├── zensical.toml           # local docs site and its navigation
 └── Dockerfile, docker-compose.yml
 ```
 

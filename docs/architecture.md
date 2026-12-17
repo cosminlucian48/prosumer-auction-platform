@@ -116,10 +116,11 @@ Typed messages are part of the open [VPP protocol](backlog.md#vpp-protocol) deci
 
 | Concern | How | Decision |
 |---|---|---|
-| Toolchain and tasks | mise (`mise.toml`): .NET 10 SDK, fnox, age, Python | [ADR-002](adr/ADR-002-target-dotnet-10.md), [ADR-003](adr/ADR-003-mise-and-fnox.md) |
+| Toolchain and tasks | mise (`mise.toml`): .NET 10 SDK, fnox, age, Python, uv | [ADR-002](adr/ADR-002-target-dotnet-10.md), [ADR-003](adr/ADR-003-mise-and-fnox.md) |
 | Settings and secrets | `appsettings.json` (model), fnox (environment, secrets), Compose (container values) | [ADR-004](adr/ADR-004-settings-homes.md) |
 | Containers | Docker Compose: `prosumer-dev` (`dotnet watch`, source bind-mounted, reads the database from it) and `seq` | — |
 | Logs | Serilog to the console (Information+) and Seq (Debug+, http://localhost:5341) | — |
+| Docs site | `mise run docs`: Zensical serves the Markdown files locally; `tools/serve_docs.py` copies them into `.docs-site/` and keeps them in sync | — |
 | Data | SQLite file built from the unchanged source workbook | [ADR-006](adr/ADR-006-gecad-dataset-and-database.md) |
 
 ## Adding an agent

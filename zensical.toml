@@ -1,0 +1,51 @@
+# Local documentation site: `mise run docs`. Not published anywhere.
+# The pages are copies kept in sync by tools/serve_docs.py; `mise run docs-check` checks that nav is complete.
+
+[project]
+site_name = "Prosumer VPP docs"
+docs_dir = ".docs-site/pages"
+site_dir = ".docs-site/site"
+nav = [
+  { "Home" = "docs/index.md" },
+  { "Backlog" = "docs/backlog.md" },
+  { "Thesis direction" = "docs/thesis-direction.md" },
+  { "Glossary" = "CONTEXT.md" },
+  { "How it works" = [
+    { "Architecture" = "docs/architecture.md" },
+    { "Simulation run" = "docs/features/simulation-run.md" },
+    { "Energy settlement" = "docs/features/energy-settlement.md" },
+    { "Community" = "docs/features/community.md" },
+    { "Simulation data" = "docs/features/simulation-data.md" },
+    { "Configuration" = "docs/features/configuration.md" },
+  ] },
+  { "Decisions" = [
+    { "Overview" = "docs/adr/overview.md" },
+    { "ADR-001 Vendor ActressMAS" = "docs/adr/ADR-001-vendor-actressmas-source.md" },
+    { "ADR-002 .NET 10" = "docs/adr/ADR-002-target-dotnet-10.md" },
+    { "ADR-003 mise and fnox" = "docs/adr/ADR-003-mise-and-fnox.md" },
+    { "ADR-004 Settings homes" = "docs/adr/ADR-004-settings-homes.md" },
+    { "ADR-005 Simplified core" = "docs/adr/ADR-005-simplified-core.md" },
+    { "ADR-006 Dataset and database" = "docs/adr/ADR-006-gecad-dataset-and-database.md" },
+    { "ADR-007 Thesis direction" = "docs/adr/ADR-007-thesis-direction-vpp.md" },
+    { "ADR-008 Results in MLflow" = "docs/adr/ADR-008-mlflow-for-results.md" },
+    { "Template" = "docs/adr/ADR-000-template.md" },
+  ] },
+  { "Research" = [
+    { "Overview" = "docs/research/README.md" },
+    { "Energy Agents and EOM" = "docs/research/energy-agents-and-eom.md" },
+    { "Datasets" = "docs/research/datasets.md" },
+  ] },
+  { "ActressMAS" = [
+    { "Overview" = "docs/actressmas/README.md" },
+    { "Execution model" = "docs/actressmas/01-execution-model.md" },
+    { "API reference" = "docs/actressmas/02-api-reference.md" },
+    { "Patterns and examples" = "docs/actressmas/03-patterns-and-examples.md" },
+    { "Pitfalls" = "docs/actressmas/04-pitfalls.md" },
+    { "Platform and versions" = "docs/actressmas/05-platform-and-versions.md" },
+  ] },
+  { "Repository" = [
+    { "README" = "README.md" },
+    { "Working rules" = "AGENTS.md" },
+    { "Archive" = "docs/archive/README.md" },
+  ] },
+]

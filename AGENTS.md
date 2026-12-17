@@ -24,7 +24,8 @@ mise is not activated in the owner's shell: always use `mise run <task>` or `mis
 | `mise run data` | Rebuild `data/gecad-community.db` from the source workbook |
 | `mise run up` / `mise run down` | Docker stack (app + Seq at http://localhost:5341) |
 | `mise run secrets-check` | Check fnox values and secrets resolve |
-| `mise run docs-check` | Check doc links, the ADR overview and the docs index |
+| `mise run docs` | Serve the docs as a local site at http://localhost:8000 |
+| `mise run docs-check` | Check doc links, the ADR overview, the docs index, the site navigation and list formatting |
 
 There is no test project yet; checks are the build, the energy balance, the reference model and
 docs-check.
@@ -37,7 +38,7 @@ docs-check.
   `DatabaseConnections/`, `Utils/` (`Utils`, `MasLog`).
 - `lib/ActressMas/`: vendored framework source; read [its AGENTS.md](lib/ActressMas/AGENTS.md) first.
 - `data/`: unchanged source dataset, `build_database.py`, the SQLite database. `tools/`: reference
-  model, docs check.
+  model, docs check, docs site.
 - `docs/`: architecture, features, ADRs, backlog, research, ActressMAS reference. `docs/archive/` is
   history, not the current design.
 - `actress-mas-docs/`: git-ignored local mirror of upstream ActressMAS material; may be missing.
@@ -76,7 +77,9 @@ Load the **`actressmas` skill** before changing any agent, environment or messag
   git and ADRs.
 - Explain why; the code already shows what.
 - Label anything temporary, with what replaces it. Give each open question an owner.
-- Add every new page to [docs/index.md](docs/index.md).
+- Add every new page to [docs/index.md](docs/index.md) and to `nav` in `zensical.toml`.
+- Put a blank line before a list and nest lists by 4 spaces, or the local site shows running text.
+- Keep task and step statuses in [docs/backlog.md](docs/backlog.md) current as work starts and ends.
 - Never put secrets, credentials or personal data in docs.
 - Use the terms in [CONTEXT.md](CONTEXT.md); add a term as soon as it's agreed; ask about the
   flagged ambiguities.

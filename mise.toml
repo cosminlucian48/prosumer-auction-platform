@@ -5,7 +5,8 @@
 dotnet = "10"     # .NET 10 SDK (LTS, supported to Nov 2028). global.json accepts any 10.0.x SDK.
 fnox = "1.52"     # loads fnox.toml values and age-encrypted secrets into commands
 age = "1.4"       # age-keygen, to create the personal key that decrypts fnox secrets
-python = "3.14"   # data/build_database.py (standard library only)
+python = "3.14"   # data/build_database.py and tools/ (standard library only)
+uv = "0.13"       # runs the docs site generator (Zensical) without installing it
 
 [tasks.data]
 description = "Rebuild data/gecad-community.db from the GECAD source workbook"
@@ -15,8 +16,12 @@ run = "python3 data/build_database.py"
 description = "Independent reference model of the baseline (compare with `mise run run`)"
 run = "python3 tools/reference_model.py data/gecad-community.db"
 
+[tasks.docs]
+description = "Serve the docs as a local site at http://localhost:8000 (Ctrl+C stops it)"
+run = "python3 tools/serve_docs.py --open"
+
 [tasks.docs-check]
-description = "Check doc links, the ADR overview and the docs index"
+description = "Check doc links, the ADR overview, the docs index, the site navigation and list formatting"
 run = "python3 tools/check_docs.py"
 
 [tasks.build]
