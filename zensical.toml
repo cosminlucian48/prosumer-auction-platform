@@ -29,6 +29,7 @@ nav = [
     { "ADR-006 Dataset and database" = "docs/adr/ADR-006-gecad-dataset-and-database.md" },
     { "ADR-007 Thesis direction" = "docs/adr/ADR-007-thesis-direction-vpp.md" },
     { "ADR-008 Results in MLflow" = "docs/adr/ADR-008-mlflow-for-results.md" },
+    { "ADR-009 Money flows" = "docs/adr/ADR-009-money-flows-and-valuation.md" },
     { "Template" = "docs/adr/ADR-000-template.md" },
   ] },
   { "Research" = [

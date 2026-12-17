@@ -36,6 +36,7 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 | [ADR-006](adr/ADR-006-gecad-dataset-and-database.md) | GECAD v1.5 dataset, SQLite built from the unchanged source |
 | [ADR-007](adr/ADR-007-thesis-direction-vpp.md) | Thesis direction: a multi-agent VPP of households |
 | [ADR-008](adr/ADR-008-mlflow-for-results.md) | Record every run in a run folder and in MLflow |
+| [ADR-009](adr/ADR-009-money-flows-and-valuation.md) | The VPP is the households' energy supplier, and leftover battery energy has a price |
 
 ## Background research
 

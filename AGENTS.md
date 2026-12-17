@@ -49,6 +49,8 @@ docs-check.
 ## Code conventions
 
 - Match the surrounding code: `internal` agent classes, `_camelCase` fields, logging via `MasLog`.
+- Comment code as you write or change it: what a class is for, why a rule or number is the way it is,
+  units and assumptions. Don't repeat what the code already says, and update comments with the code.
 - Agent names only from `AgentNames`, message actions only from `MessageTypes`; numbers via
   `Utils.Num` / `Utils.TryParseTickValues` (invariant culture).
 - New agent: name builder, message constants, registration in `World`, and its rows in
@@ -117,6 +119,7 @@ surprise a newcomer. Small choices go in the feature page's decisions table.
 
 - Conventional Commits: `<type>(<scope>): <description>`, types `feat`, `fix`, `refactor`, `docs`,
   `test`, `chore`, `ci`; mark breaking changes with `!`.
+- No `Co-Authored-By` or other attribution lines in commit messages.
 - Commit or push only when the owner asks.
 
 ## Definition of done

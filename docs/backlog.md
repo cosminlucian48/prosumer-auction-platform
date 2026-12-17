@@ -46,8 +46,14 @@ step's status in the roadmap.
 
 ### Step 3: Market price and central optimum
 
-Not split into tasks yet: the two [open decisions](#open-decisions) for this step come first. What is
-already known: [notes](#step-3-price-and-optimum).
+Design: [ADR-009](adr/ADR-009-money-flows-and-valuation.md). What is already known:
+[notes](#step-3-price-and-optimum).
+
+- [ ] **3.1** Market prices in the database, with the three price days picked by rule
+- [ ] **3.2** Market cost and adjusted market cost in every run's metrics
+- [ ] **3.3** Central optimum for a price day, checked against the baseline's rules
+- [ ] **3.4** The optimum as a run folder in MLflow, next to the baseline
+- [ ] **3.5** Record all three price days and judge whether the scenarios leave enough to gain
 
 ### Supporting tasks
 
@@ -66,9 +72,11 @@ What is already known, as input for when the step starts.
 
 ### Step 3: Price and optimum
 
-- Decide first: [battery charge at the start and end of a run](#battery-charge-at-the-start-and-end-of-a-run)
-  and [money flows](#money-flows).
-- Price series: one day of OMIE day-ahead prices.
+- Who pays whom, how leftover battery energy is priced, and which price days are used:
+  [ADR-009](adr/ADR-009-money-flows-and-valuation.md).
+- Price series: OMIE day-ahead prices (free download, Portuguese price zone; OMIE hours are Spanish
+  time, one hour ahead of Portugal). The dataset has no calendar date, but its PV curve (sun from
+  8:00 to 17:45) is a winter day, so the price days should be winter days too.
 - The optimum sees the whole day in advance, so it is an upper bound and not a strategy a real VPP
   could follow. It can live outside the agents, next to the reference model.
 - If the optimum barely beats the baseline, change the scenarios before building the VPP.
@@ -90,7 +98,9 @@ What is already known, as input for when the step starts.
 ### Step 6: Grid operator
 
 - Standard form: one transformer limit, and the grid operator always wins.
-- The limit still has to be chosen. Baseline community import peaks at about 373 kW, around 22:30.
+- The limit still has to be chosen. Baseline community import peaks at about 373 kW, around 22:30. In
+  a prototype where households keep their retailer, a perfect planner kept within 250 kW at no cost; the limit only
+  started to cost money at about 225 kW.
 
 ### Step 7: Revenue sharing and full comparison
 
@@ -111,34 +121,9 @@ is small, and remove it here. Open naming questions are in the
 
 | Decision | Needed before |
 |---|---|
-| [Battery charge at the start and end of a run](#battery-charge-at-the-start-and-end-of-a-run) | Step 3 |
-| [Money flows](#money-flows) | Step 3 |
 | [Looking ahead](#looking-ahead) | Step 4 |
 | [VPP protocol](#vpp-protocol) | Step 5 |
 | [Research question focus](#research-question-focus) | Step 10 (decided in step 9, after the literature) |
-
-### Battery charge at the start and end of a run
-
-In the baseline day the batteries start with 793.5 kWh and end with 62.6 kWh. The difference, about
-731 kWh, is energy nobody pays for: it lowers the bills, and mechanisms that empty the batteries
-would look better than they are. The central optimum would empty them on purpose. A 2-day run shows the
-size of the effect: day 1 is billed at €596.18, day 2, with the same data but nearly empty batteries,
-at €689.37.
-
-- **Options:** A. require the same charge at the end as at the start; B. put a price on the
-  difference in the results; C. accept it and report it.
-- **Recommendation:** B, because it leaves the baseline rules unchanged. Every run already records both
-  charges ([results](features/results.md#metrics)).
-
-### Money flows
-
-Who pays whom between household, retailer, VPP and market. "VPP revenue" means nothing until this is
-fixed.
-
-- **Options:** A. households keep their retail tariff, and the VPP earns on the wholesale market with
-  the flexibility it adds on top, then shares that revenue; B. the VPP is also the retailer: it buys
-  and sells all energy at wholesale prices and bills the households.
-- **Recommendation:** A, because today's bills stay valid as the comparison.
 
 ### Looking ahead
 
@@ -207,5 +192,5 @@ Candidates for step 10, not planned yet. The owner decides which ones move to th
 | No wholesale market price | The VPP needs one to sell flexibility | Step 3 |
 | No test project | Only end-to-end checks (energy balance, reference model) | Step 4 |
 | Battery efficiency treated as round-trip; "kW" capacities read as kWh | Assumptions about the dataset | [Supporting task](#supporting-tasks) |
-| Batteries end the day emptier than they start | Distorts bills and comparisons | [Open decision](#battery-charge-at-the-start-and-end-of-a-run) |
+| Batteries end the day emptier than they start | Distorts bills and comparisons | Priced in the results ([ADR-009](adr/ADR-009-money-flows-and-valuation.md)) |
 | Parallel mode unused | Sequential only | Not planned; see ActressMAS notes in [actressmas/04-pitfalls.md](actressmas/04-pitfalls.md) |
