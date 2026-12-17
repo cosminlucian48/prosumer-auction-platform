@@ -141,19 +141,28 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer
         /// Logs this prosumer's totals and checks that the energy adds up:
         /// generation − load = (export − import) + (into battery − out of battery).
         /// </summary>
-        public void LogSummary()
+        public EnergyTotals Totals => new(_totalLoad, _totalGeneration, _totalBatteryIn, _totalBatteryOut, _totalImport, _totalExport);
+
+        /// <summary>Logs this prosumer's totals (Debug) and returns whether its energy balances.</summary>
+        public bool LogSummary()
         {
-            double imbalance = (_totalGeneration - _totalLoad)
-                             - (_totalExport - _totalImport)
-                             - (_totalBatteryIn - _totalBatteryOut);
+            double imbalance = Totals.Imbalance;
             bool balanced = Math.Abs(imbalance) < 1e-6;
 
-            Serilog.Log.Information(
+            Serilog.Log.Debug(
                 "Summary {Prosumer}: ticks {Ticks}, load {Load:F3} kWh, generation {Generation:F3} kWh, " +
                 "battery in {BatteryIn:F3} / out {BatteryOut:F3} kWh, import {Import:F3} kWh, export {Export:F3} kWh, " +
                 "energy balance {Balance} (imbalance {Imbalance:E2})",
                 Name, _nextTick, _totalLoad, _totalGeneration, _totalBatteryIn, _totalBatteryOut,
                 _totalImport, _totalExport, balanced ? "OK" : "FAILED", imbalance);
+            return balanced;
+        }
+
+        /// <summary>A prosumer's energy totals for a run (kWh).</summary>
+        public sealed record EnergyTotals(double Load, double Generation, double BatteryIn, double BatteryOut, double Import, double Export)
+        {
+            /// <summary>generation − load − (export − import) − (into battery − out of battery); 0 when balanced.</summary>
+            public double Imbalance => (Generation - Load) - (Export - Import) - (BatteryIn - BatteryOut);
         }
 
         private sealed class Readings

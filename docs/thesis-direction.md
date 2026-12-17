@@ -220,7 +220,7 @@ Each step keeps the simulation working and documented. Today's behaviour becomes
 
 | # | Step | Done when |
 |---|---|---|
-| 1 | **Data correctness:** kW→kWh, real feed-in price, both tariffs, real PV/battery allocation; generate the prosumer config for N households from the dataset | A 250-household day runs with plausible totals (~10–25 kWh per household) |
+| 1 | ✅ **Data correctness** (done 2026-12-17): kW→kWh, real feed-in price, both tariffs, real PV/battery allocation with power limits; all 250 households from the dataset | A 250-household day runs with plausible totals (~24.5 kWh per household) and matches `tools/reference_model.py` exactly |
 | 2 | **Results output:** per-tick and per-run metrics plus an event log (CSV/JSON) | Two runs can be compared from files |
 | 3 | **Option model** for battery, PV, load; a baseline strategy that reproduces today's results exactly | Identical totals before and after |
 | 4 | **VPP agent and the options → decision protocol** (settle D4 turns per tick, D5 message format) | The VPP dispatches households via options |

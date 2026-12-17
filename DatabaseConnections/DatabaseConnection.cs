@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Serilog;
@@ -58,10 +59,32 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
                 "SELECT BuyEurPerKWh, SellEurPerKWh FROM Tariff WHERE ProsumerId = ? AND Period = ?", prosumerId, period)
                 .FirstOrDefault();
 
+        /// <summary>All households with their PV flag and battery (model data joined in).</summary>
+        public List<HouseholdRow> GetHouseholds() =>
+            _connection.Query<HouseholdRow>(
+                @"SELECT h.ProsumerId, h.HasPv, h.BatteryModel, h.InitialChargeKWh,
+                         IFNULL(b.CapacityKWh, 0) AS CapacityKWh, IFNULL(b.MaxChargeKw, 0) AS MaxChargeKw,
+                         IFNULL(b.MaxDischargeKw, 0) AS MaxDischargeKw, IFNULL(b.RoundTripEfficiency, 1) AS RoundTripEfficiency
+                  FROM Household h LEFT JOIN BatteryModel b ON b.Model = h.BatteryModel
+                  ORDER BY h.ProsumerId");
+
         private sealed class EnergyRow
         {
             public double EnergyKWh { get; set; }
         }
+    }
+
+    /// <summary>A household from the dataset; battery fields are 0 when it has no battery.</summary>
+    public sealed class HouseholdRow
+    {
+        public int ProsumerId { get; set; }
+        public bool HasPv { get; set; }
+        public int? BatteryModel { get; set; }
+        public double? InitialChargeKWh { get; set; }
+        public double CapacityKWh { get; set; }
+        public double MaxChargeKw { get; set; }
+        public double MaxDischargeKw { get; set; }
+        public double RoundTripEfficiency { get; set; }
     }
 
     /// <summary>Buy (import) and sell (feed-in) price of a household in one period, €/kWh.</summary>

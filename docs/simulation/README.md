@@ -11,6 +11,8 @@ dashboard, …) are in [`../archive/`](../archive/README.md) for review.
 ## At a glance
 
 - One **tick** = one 15-minute slot of the data. A run lasts `Simulation:Days` × 96 ticks.
+- By default the community is **all 250 households of the dataset**, each with its real PV and
+  battery (or none); `Simulation:HouseholdIds` picks a subset.
 - Every tick, each prosumer reads its load and generation, uses its battery first, and trades
   the rest with the grid.
 - The grid bills each household with its own tariff from the dataset: imports at its retail buy
@@ -77,9 +79,12 @@ carries the tick it belongs to.
 - **Units:** readings are kWh per 15-minute period (the database already converted the source's kW),
   and the battery state of charge is kWh.
 - **Battery charging:** of `accepted` kWh taken in, `accepted × ChargingEfficiency` is stored,
-  limited by the free capacity.
+  limited by the free capacity and by `MaxChargeKw × 0.25 h` per tick.
 - **Battery discharging:** delivering `X` kWh removes `X / DischargingEfficiency` from storage,
-  limited by what is stored.
+  limited by what is stored and by `MaxDischargeKw × 0.25 h` per tick.
+- **Dataset batteries:** capacity, power limits and initial charge come from the dataset's battery
+  model. Its single efficiency figure is treated as **round-trip** and split evenly
+  (charging = discharging = √η), an assumption noted in [`data/README.md`](../../data/README.md).
 - **Bill:** per tick, `import × buy price − export × feed-in price`, using the prosumer's own
   tariff for the tick's period (table `Tariff`). Positive means the prosumer pays.
 - **Energy-balance check** at the end, per prosumer:
@@ -102,7 +107,7 @@ SQLite file `data/gecad-community.db` (path `Database:Path`), built from the ori
 | `Load` (kWh per period) | Load agent |
 | `Generation` (kWh per period) | Generator agent |
 | `Tariff` (buy and feed-in €/kWh per household and period) | Grid |
-| `Household`, `BatteryModel` | Not used yet (real PV/battery allocation is the next step) |
+| `Household`, `BatteryModel` | `Services/Community.cs`: which households have PV and which battery |
 
 - Periods run 0–95. The data covers **one day**, so tick *n* reads period *n* mod 96
   (`Utils.Period`) and day 2 repeats day 1.
@@ -115,7 +120,7 @@ Settings live where they belong. Validation and code defaults are in `Services/S
 
 | Where | What | Why there |
 |---|---|---|
-| `appsettings.json` | **The model**: `Simulation`, `Battery`, `Prosumers` | What is simulated; structured and versioned with the code |
+| `appsettings.json` | **The model**: `Simulation` (incl. `HouseholdIds`), `Battery`, `Prosumers` | What is simulated; structured and versioned with the code |
 | `fnox.toml` | **The environment**: `DOTNET_ENVIRONMENT`, `Seq__Url`, `Database__Path`, secrets | Where and how it runs; injected as env vars by the mise tasks |
 | `docker-compose.yml` | Container values: `Seq__Url` = `http://seq:80`, `Database__Path` = `/data/…` | Defined by the Compose services and volumes themselves |
 | Code defaults | Every key has one (`http://localhost:5341`, `./data/gecad-community.db`, …) | A plain `dotnet run` or a debugger works without fnox |
@@ -127,10 +132,12 @@ Any key can be overridden by an environment variable (`Simulation__Days=2`).
 |---|---|---|
 | `Simulation:Days` | 1 | Length of the run (× 96 ticks) |
 | `Simulation:DelayAfterTurnMs` | 0 | Real-time pause per turn, only to watch a run |
-| `Battery:*` | 50%, 15 kWh, 1.0, 1.0 | Default initial charge (fraction), capacity, charging and discharging efficiency |
-| `Prosumers[]:Name` | — | `prosumer<N>`, N = database id; unique |
+| `Simulation:HouseholdIds` | `[]` = all 250 | Dataset households to simulate, with their real PV and battery |
+| `Prosumers[]` | `[]` | **Manual households** instead of the dataset, for hand-made test cases; can't be combined with `HouseholdIds` |
+| `Prosumers[]:Name` | — | `prosumer<N>`, N = database id (load and PV data); unique |
 | `Prosumers[]:Capabilities` | all `true` | `HasLoad` (required), `HasGenerator`, `HasBattery` |
-| `Prosumers[]:Battery` | — | Optional per-prosumer overrides of the battery defaults |
+| `Prosumers[]:Battery` | — | Per-prosumer overrides of the `Battery` defaults |
+| `Battery:*` (manual households only) | 50%, 15 kWh, 1.0, 1.0, no limit | Initial charge (fraction), capacity, charging / discharging efficiency, `MaxChargeKw` / `MaxDischargeKw` |
 | `Seq:Url`, `Database:Path` | localhost, `./data/gecad-community.db` | Logging sink, data file (set in `fnox.toml` / Compose, not `appsettings.json`) |
 
 ## Running
@@ -140,13 +147,17 @@ mise run run    # on the host: runs to the end in a few seconds, prints the summ
 mise run up     # Docker stack: same run, logs also in Seq at http://localhost:5341
 ```
 
-Every message is logged (Serilog → console and Seq). The end summary lines start with
-`Summary prosumer…`, `Grid bill …` and `Grid summary`.
+The console shows Information and above: the run settings and the end summary (`Community:`,
+`Energy balance …`, `Grid summary:`). Seq also receives Debug: every message, plus per-household
+`Summary prosumer…` and `Grid bill …` lines.
+
+**Baseline check:** `mise run reference` runs `tools/reference_model.py`, an independent plain-loop
+implementation of the same rules. With all dataset households, its totals and total bill must equal
+the simulation's `Community:` / `Grid summary:` lines. Current baseline (1 day, 250 households):
+import 3,398.087 kWh, export 341.492 kWh, total billed 596.1811 €.
 
 ## Known limitations
 
-- **Batteries and PV come from the config,** not from the dataset's real allocation (`Household`,
-  `BatteryModel`), and batteries have no charge/discharge power limit yet.
 - **There is no wholesale market price yet;** the VPP's market price is a later step (see
   [`../thesis-direction.md`](../thesis-direction.md#8-data)).
 - **Blocking database reads** inside agent turns, one per reading and one per settled tick. Fine

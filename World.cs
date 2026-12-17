@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using ActressMas;
 using ProsumerAuctionPlatform.Agents.Grid;
 using ProsumerAuctionPlatform.Agents.Prosumer;
@@ -22,7 +24,7 @@ namespace ProsumerAuctionPlatform
         private readonly GridAgent _grid;
         private readonly List<ProsumerAgent> _prosumers = new();
 
-        public World(SimulationSettings settings)
+        public World(SimulationSettings settings, IReadOnlyList<HouseholdSpec> households)
             : base(
                 noTurns: settings.TotalTicks + DrainTurns,
                 delayAfterTurn: settings.Simulation.DelayAfterTurnMs,
@@ -31,15 +33,15 @@ namespace ProsumerAuctionPlatform
         {
             _totalTicks = settings.TotalTicks;
 
-            _grid = new GridAgent(settings.Prosumers.Count);
+            _grid = new GridAgent(households.Count);
             Add(_grid, AgentNames.Grid);
             Add(new TickAgent(settings.TotalTicks), AgentNames.Tick);
 
-            foreach (var prosumer in settings.Prosumers)
-                AddProsumer(prosumer, settings.Battery);
+            foreach (var household in households)
+                AddProsumer(household);
         }
 
-        private void AddProsumer(ProsumerSettings prosumer, BatterySettings batteryDefaults)
+        private void AddProsumer(HouseholdSpec prosumer)
         {
             var agent = new ProsumerAgent(prosumer.Capabilities);
             _prosumers.Add(agent);
@@ -51,15 +53,25 @@ namespace ProsumerAuctionPlatform
             if (prosumer.Capabilities.HasGenerator)
                 Add(new ProsumerGeneratorAgent(prosumer.Name), AgentNames.GetGeneratorName(prosumer.Name));
 
-            if (prosumer.Capabilities.HasBattery)
-                Add(new ProsumerBatteryAgent(prosumer.Name, prosumer.BatteryFor(batteryDefaults)),
+            if (prosumer.Battery != null)
+                Add(new ProsumerBatteryAgent(prosumer.Name, prosumer.Battery),
                     AgentNames.GetBatteryName(prosumer.Name));
         }
 
         public override void SimulationFinished()
         {
-            foreach (var prosumer in _prosumers)
-                prosumer.LogSummary();
+            int balanced = _prosumers.Count(p => p.LogSummary());
+            var totals = _prosumers.Select(p => p.Totals).ToList();
+            Serilog.Log.Information(
+                "Community: {Households} households, load {Load:F1} kWh, generation {Generation:F1} kWh, " +
+                "battery in {BatteryIn:F1} / out {BatteryOut:F1} kWh, import {Import:F1} kWh, export {Export:F1} kWh",
+                _prosumers.Count, totals.Sum(t => t.Load), totals.Sum(t => t.Generation),
+                totals.Sum(t => t.BatteryIn), totals.Sum(t => t.BatteryOut), totals.Sum(t => t.Import), totals.Sum(t => t.Export));
+            if (balanced == _prosumers.Count)
+                Serilog.Log.Information("Energy balance OK for all {Households} households", balanced);
+            else
+                Serilog.Log.Error("Energy balance FAILED for {Failed} of {Households} households",
+                    _prosumers.Count - balanced, _prosumers.Count);
 
             _grid.LogSummary(_totalTicks);
         }

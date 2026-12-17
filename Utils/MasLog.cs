@@ -23,7 +23,7 @@ public static class MasLog
             .ForContext("MessageType", messageType)
             .ForContext("Value", log)
             .ForContext("CorrelationId",Utils.CorrelationId)
-            .Information("Message sent {Extra}", log);
+            .Debug("Message sent {Extra}", log);
     }
     
 
@@ -60,7 +60,7 @@ public static class MasLog
             .ForContext("Value", log)
             .ForContext("CorrelationId", Utils.CorrelationId)
             .ForContext("Elapsed", ElapsedSinceStart())
-            .Information("Message received {Extra}", log);
+            .Debug("Message received {Extra}", log);
     }
 
 

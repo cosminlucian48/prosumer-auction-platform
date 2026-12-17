@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Extensions.Configuration;
 using ProsumerAuctionPlatform.Constants;
 
@@ -15,6 +16,10 @@ namespace ProsumerAuctionPlatform.Services
         /// <summary>Battery defaults; each prosumer may override single values.</summary>
         public BatterySettings Battery { get; set; } = new();
 
+        /// <summary>
+        /// Manual households for hand-made test cases. When empty (the default), the households come
+        /// from the dataset (see <see cref="Community"/>).
+        /// </summary>
         public List<ProsumerSettings> Prosumers { get; set; } = new();
 
         public SeqSettings Seq { get; set; } = new();
@@ -38,7 +43,10 @@ namespace ProsumerAuctionPlatform.Services
             Require(!string.IsNullOrWhiteSpace(Database.Path), "Database:Path is required.");
             Battery.Validate("Battery");
 
-            Require(Prosumers.Count > 0, "at least one prosumer must be defined in Prosumers.");
+            Require(Prosumers.Count == 0 || Simulation.HouseholdIds.Count == 0,
+                "use either Prosumers (manual households) or Simulation:HouseholdIds (dataset households), not both.");
+            Require(Simulation.HouseholdIds.Distinct().Count() == Simulation.HouseholdIds.Count,
+                "Simulation:HouseholdIds contains duplicates.");
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (var prosumer in Prosumers)
             {
@@ -66,6 +74,9 @@ namespace ProsumerAuctionPlatform.Services
         /// <summary>Real-time pause after each turn, only to slow a run down for watching.</summary>
         public int DelayAfterTurnMs { get; set; } = 0;
 
+        /// <summary>Dataset households to simulate (ids 1–250). Empty = all.</summary>
+        public List<int> HouseholdIds { get; set; } = new();
+
     }
 
     public sealed class BatterySettings
@@ -75,8 +86,16 @@ namespace ProsumerAuctionPlatform.Services
         public double ChargingEfficiency { get; set; } = 1.0;
         public double DischargingEfficiency { get; set; } = 1.0;
 
+        /// <summary>Maximum charging power in kW; null = unlimited.</summary>
+        public double? MaxChargeKw { get; set; }
+
+        /// <summary>Maximum discharging power in kW; null = unlimited.</summary>
+        public double? MaxDischargeKw { get; set; }
+
         internal void Validate(string path)
         {
+            SimulationSettings.Require(MaxChargeKw is null or > 0, $"{path}.MaxChargeKw must be greater than 0.");
+            SimulationSettings.Require(MaxDischargeKw is null or > 0, $"{path}.MaxDischargeKw must be greater than 0.");
             SimulationSettings.Require(InitialStateOfChargePercent is >= 0 and <= 1, $"{path}.InitialStateOfChargePercent must be in [0, 1].");
             SimulationSettings.Require(MaximumCapacity > 0, $"{path}.MaximumCapacity must be greater than 0.");
             SimulationSettings.Require(ChargingEfficiency is > 0 and <= 1, $"{path}.ChargingEfficiency must be in (0, 1].");
@@ -100,6 +119,8 @@ namespace ProsumerAuctionPlatform.Services
             MaximumCapacity = Battery?.MaximumCapacity ?? defaults.MaximumCapacity,
             ChargingEfficiency = Battery?.ChargingEfficiency ?? defaults.ChargingEfficiency,
             DischargingEfficiency = Battery?.DischargingEfficiency ?? defaults.DischargingEfficiency,
+            MaxChargeKw = Battery?.MaxChargeKw ?? defaults.MaxChargeKw,
+            MaxDischargeKw = Battery?.MaxDischargeKw ?? defaults.MaxDischargeKw,
         };
     }
 
@@ -116,6 +137,8 @@ namespace ProsumerAuctionPlatform.Services
         public double? MaximumCapacity { get; set; }
         public double? ChargingEfficiency { get; set; }
         public double? DischargingEfficiency { get; set; }
+        public double? MaxChargeKw { get; set; }
+        public double? MaxDischargeKw { get; set; }
     }
 
     public sealed class SeqSettings

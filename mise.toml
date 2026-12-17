@@ -11,6 +11,10 @@ python = "3.14"   # data/build_database.py (standard library only)
 description = "Rebuild data/gecad-community.db from the GECAD source workbook"
 run = "python3 data/build_database.py"
 
+[tasks.reference]
+description = "Independent reference model of the baseline (compare with `mise run run`)"
+run = "python3 tools/reference_model.py data/gecad-community.db"
+
 [tasks.build]
 description = "Build the solution"
 run = "dotnet build ProsumerAuctionPlatform.sln"

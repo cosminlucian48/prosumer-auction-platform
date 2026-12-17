@@ -28,7 +28,7 @@ day; tick *n* reads period *n* mod 96 (`Utils.Period`).
 
 | Table | Columns | Content |
 |---|---|---|
-| `Household` | `ProsumerId` (1–250), `HasPv`, `BatteryModel` (null = none), `InitialChargeKWh` | Which household has PV and which battery (200 with PV, 150 with a battery) |
+| `Household` | `ProsumerId` (1–250), `HasPv`, `BatteryModel` (null = none), `InitialChargeKWh` | Which household has PV and which battery (200 with PV, 150 with a battery); read by `Services/Community.cs` |
 | `BatteryModel` | `Model`, `Name`, `CapacityKWh`, `MaxChargeKw`, `MaxDischargeKw`, `RoundTripEfficiency` | The 8 battery models (LG RESU family) |
 | `Load` | `ProsumerId`, `Period`, `EnergyKWh` | Consumption |
 | `Generation` | `ProsumerId`, `Period`, `EnergyKWh` | PV generation (0 for households without PV) |

@@ -13,6 +13,8 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
     /// <item><c>discharge n kWh</c> → <c>discharged n delivered soc</c>: delivering X takes
     /// <c>X / DischargingEfficiency</c> out of storage.</item>
     /// </list>
+    /// Power limits cap the energy per tick: <c>MaxChargeKw × 0.25 h</c> taken in,
+    /// <c>MaxDischargeKw × 0.25 h</c> delivered.
     /// </summary>
     internal sealed class ProsumerBatteryAgent : Agent
     {
@@ -20,6 +22,8 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
         private readonly double _capacity;
         private readonly double _chargingEfficiency;
         private readonly double _dischargingEfficiency;
+        private readonly double _maxChargePerTick;
+        private readonly double _maxDischargePerTick;
         private double _stateOfCharge;
 
         public ProsumerBatteryAgent(string prosumerName, BatterySettings battery)
@@ -29,6 +33,9 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
             _chargingEfficiency = battery.ChargingEfficiency;
             _dischargingEfficiency = battery.DischargingEfficiency;
             _stateOfCharge = battery.MaximumCapacity * battery.InitialStateOfChargePercent;
+            double hoursPerTick = Utils.MinutesPerTick / 60.0;
+            _maxChargePerTick = battery.MaxChargeKw * hoursPerTick ?? double.PositiveInfinity;
+            _maxDischargePerTick = battery.MaxDischargeKw * hoursPerTick ?? double.PositiveInfinity;
         }
 
         public override void Act(Message message)
@@ -68,7 +75,8 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
         /// <summary>Takes in up to <paramref name="surplus"/>; returns the surplus actually accepted.</summary>
         private double Charge(double surplus)
         {
-            double stored = Math.Min(_capacity - _stateOfCharge, surplus * _chargingEfficiency);
+            double input = Math.Min(surplus, _maxChargePerTick);
+            double stored = Math.Min(_capacity - _stateOfCharge, input * _chargingEfficiency);
             _stateOfCharge += stored;
             return stored / _chargingEfficiency;
         }
@@ -76,7 +84,7 @@ namespace ProsumerAuctionPlatform.Agents.Prosumer.Components
         /// <summary>Delivers up to <paramref name="demand"/>; returns the energy actually delivered.</summary>
         private double Discharge(double demand)
         {
-            double delivered = Math.Min(demand, _stateOfCharge * _dischargingEfficiency);
+            double delivered = Math.Min(Math.Min(demand, _maxDischargePerTick), _stateOfCharge * _dischargingEfficiency);
             _stateOfCharge = Math.Max(0, _stateOfCharge - delivered / _dischargingEfficiency);
             return delivered;
         }

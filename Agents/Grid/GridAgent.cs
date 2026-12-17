@@ -94,7 +94,7 @@ namespace ProsumerAuctionPlatform.Agents.Grid
 
             foreach (var (prosumer, account) in _accounts.OrderBy(a => a.Key, StringComparer.Ordinal))
             {
-                Serilog.Log.Information(
+                Serilog.Log.Debug(
                     "Grid bill {Prosumer}: import {Import:F3} kWh, export {Export:F3} kWh, bill {Bill:F4}",
                     prosumer, account.Import, account.Export, account.Bill);
             }
