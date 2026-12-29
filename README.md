@@ -4,7 +4,7 @@ A master's dissertation project: a multi-agent simulation of households that con
 store energy, built on the [ActressMAS](https://github.com/florinleon/ActressMas) .NET framework.
 
 **Today** the simulation runs a community of 250 households from the GECAD energy community dataset
-(15-minute data for one day): each household has separate load, PV and battery agents, settles its
+(15-minute data for one day): each household has separate load, PV, battery and electric car agents, settles its
 energy every tick (battery first, then grid), and a grid agent bills it with its own tariff. Runs
 are turn-based, repeatable, and end with energy totals and bills.
 
@@ -58,10 +58,11 @@ Every run also writes its files to `runs/`. Details: [docs/features/results.md](
 
 ## Check
 
-There is no test project yet. The checks are:
+The checks are:
 
 ```bash
 mise run build        # expect 0 warnings
+mise run test         # whole simulated days, checked against known totals
 mise run run          # expect "Energy balance OK for all 250 households"
 mise run reference    # independent reference model: totals must equal the run's
 mise run docs-check   # doc links, ADR overview, docs index, site navigation, list formatting
@@ -94,13 +95,14 @@ dataset (see [its README](data/source/gecad-energy-community-v1.5/README.md)).
 ```
 ├── AGENTS.md, CONTEXT.md   # working rules, glossary (CLAUDE.md imports AGENTS.md)
 ├── Program.cs, World.cs    # entry point, ActressMAS environment
-├── Agents/                 # household (+ load, generator, battery), grid, tick agents
+├── Agents/                 # household (+ load, generator, battery, car), grid, tick agents
 ├── Constants/              # agent names, message types
 ├── Services/               # settings, community composition, run results
 ├── DatabaseConnections/    # read-only SQLite access
 ├── Utils/                  # periods, number formatting, logging helpers
 ├── lib/ActressMas/         # ActressMAS 3.1, vendored source
 ├── data/                   # source dataset, build script, SQLite database
+├── tests/                  # test project
 ├── tools/                  # reference model, docs check, docs site, MLflow logging, central optimum
 ├── docs/                   # documentation (start at docs/index.md)
 ├── mise.toml, fnox.toml    # toolchain and tasks; settings and encrypted secrets

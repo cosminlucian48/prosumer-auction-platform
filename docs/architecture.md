@@ -22,6 +22,7 @@ flowchart LR
                 L["Load agent"]
                 G["Generator agent"]
                 B["Battery agent"]
+                C["Car agent"]
             end
         end
     end
@@ -43,11 +44,11 @@ flowchart LR
 | World | `World.cs` | The `EnvironmentMas`: adds the agents, sets the turn horizon, logs the end summaries ([features/simulation-run.md](features/simulation-run.md)) |
 | Tick agent | `Agents/Support/TickAgent.cs` | The clock: one tick per turn |
 | Household agent | `Agents/Prosumer/ProsumerAgent.cs` | Collects readings and settles each tick ([features/energy-settlement.md](features/energy-settlement.md)) |
-| Components | `Agents/Prosumer/Components/` | Load and generator agents (shared base `ProsumerReadingAgent`) read the database; the battery agent owns the state of charge |
+| Components | `Agents/Prosumer/Components/` | Load and generator agents (shared base `ProsumerReadingAgent`) read the database; the car agent charges on arrival; the battery agent owns the state of charge |
 | Grid agent | `Agents/Grid/GridAgent.cs` | Bills each household's import and export with its tariff; keeps totals |
 | Market prices | `Services/MarketDay.cs` | The day-ahead prices of the chosen price day, read once before the run |
 | Results | `Services/RunRecorder.cs`, `Services/RunFolder.cs`, `tools/log_run.py` | Collect what households and the grid report per tick, write the run folder after the run, copy it to MLflow ([features/results.md](features/results.md)) |
-| Central optimum | `tools/optimum.py` | The upper bound for a recorded baseline, outside the agents ([features/central-optimum.md](features/central-optimum.md)) |
+| Central optimum | `tools/optimum.py` | The ideal result for a recorded baseline, outside the agents ([features/central-optimum.md](features/central-optimum.md)) |
 | Data access | `DatabaseConnections/DatabaseConnection.cs` | Read-only SQLite queries by household and period ([features/simulation-data.md](features/simulation-data.md)) |
 | Names and messages | `Constants/AgentNames.cs`, `Constants/MessageTypes.cs` | Every agent name and message action |
 | Helpers | `Utils/Utils.cs`, `Utils/MasLog.cs` | Periods, invariant number formatting and parsing; structured logging |
@@ -61,6 +62,7 @@ flowchart LR
 | Household | `prosumer<N>` | Collects readings, settles each tick (battery, then grid) |
 | Load | `loadprosumer<N>` | Reads the household's load for tick n |
 | Generator | `generatorprosumer<N>` | Reads the household's PV generation for tick n |
+| Car | `carprosumer<N>` | Reports what the electric car takes in tick n; charges at full power from its arrival on |
 | Battery | `batteryprosumer<N>` | Owns the state of charge; charges and discharges on request |
 
 `N` is the household's id in the dataset (1–250). Which components a household has comes from the
@@ -73,14 +75,17 @@ sequenceDiagram
     participant T as Tick
     participant L as Load agent
     participant Gen as Generator agent
+    participant C as Car agent
     participant P as Household
     participant B as Battery
     participant G as Grid
     T->>L: tick n
     T->>Gen: tick n
+    T->>C: tick n
     L->>P: load n kWh
+    C->>P: car n kWh
     Gen->>P: generation n kWh
-    Note over P: net = generation − load
+    Note over P: net = generation − load − car
     alt surplus and a battery
         P->>B: charge n kWh
         B->>P: charged n accepted soc
@@ -92,7 +97,7 @@ sequenceDiagram
     Note over G: bill with the household's tariff
 ```
 
-- The tick is broadcast to every agent; only the load and generator agents use it.
+- The tick is broadcast to every agent; only the load, generator and car agents use it.
 - A household settles ticks **strictly in order**, with at most one battery request in flight.
   Readings for later ticks wait in a buffer, so ActressMAS's 0-or-1-turn message latency doesn't
   matter. In steady state a household settles one tick per turn.
@@ -108,6 +113,7 @@ Typed messages are part of the open [VPP protocol](backlog.md#vpp-protocol) deci
 |---|---|---|
 | `tick n` | Tick → all | Start of tick n |
 | `load n kWh` | Load → Household | Load in tick n |
+| `car n kWh` | Car → Household | Energy the electric car takes in tick n |
 | `generation n kWh` | Generator → Household | PV generation in tick n |
 | `charge n kWh` | Household → Battery | Store up to this much surplus |
 | `charged n accepted soc` | Battery → Household | Surplus taken in, new state of charge |

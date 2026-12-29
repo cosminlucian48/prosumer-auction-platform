@@ -20,6 +20,7 @@ mise is not activated in the owner's shell: always use `mise run <task>` or `mis
 | Command | Does |
 |---|---|
 | `mise run build` | Build the solution (expect 0 warnings) |
+| `mise run test` | Run the tests: whole simulated days, checked against known totals |
 | `mise run run` | Run the simulation on the host with fnox values; ends with `Energy balance OK …` |
 | `mise run mlflow` | Start MLflow at http://localhost:5050 |
 | `mise run experiment` | Run the simulation and log its run folder to MLflow; `mise run log-run` logs one later |
@@ -31,19 +32,18 @@ mise is not activated in the owner's shell: always use `mise run <task>` or `mis
 | `mise run docs` | Serve the docs as a local site at http://localhost:8000 |
 | `mise run docs-check` | Check doc links, the ADR overview, the docs index, the site navigation and list formatting |
 
-There is no test project yet; checks are the build, the energy balance, the reference model and
-docs-check.
+Checks are the build, the tests, the energy balance, the reference model and docs-check.
 
 ## Layout
 
 - `Program.cs`, `World.cs`: entry point and the ActressMAS environment.
-- `Agents/`: `Prosumer/` (household agent + `Components/` load, generator, battery), `Grid/`, `Support/TickAgent.cs`.
+- `Agents/`: `Prosumer/` (household agent + `Components/` load, generator, battery, car), `Grid/`, `Support/TickAgent.cs`.
 - `Constants/` (`AgentNames`, `MessageTypes`), `Services/` (`SimulationSettings`, `Community`,
   `MarketDay`, `RunRecorder`, `RunFolder`),
   `DatabaseConnections/`, `Utils/` (`Utils`, `MasLog`).
 - `lib/ActressMas/`: vendored framework source; read [its AGENTS.md](lib/ActressMas/AGENTS.md) first.
 - `data/`: unchanged source dataset, `build_database.py`, the SQLite database. `tools/`: reference
-  model, docs check, docs site, MLflow logging, central optimum. `runs/`: results, git-ignored.
+  model, docs check, docs site, MLflow logging, central optimum. `tests/`: test project. `runs/`: results, git-ignored.
 - `docs/`: architecture, features, ADRs, backlog, research, ActressMAS reference. `docs/archive/` is
   history, not the current design.
 - `actress-mas-docs/`: git-ignored local mirror of upstream ActressMAS material; may be missing.
@@ -126,7 +126,7 @@ surprise a newcomer. Small choices go in the feature page's decisions table.
 
 ## Definition of done
 
-- `mise run build` has 0 warnings; `mise run run` ends with `Energy balance OK`; for changes that
+- `mise run build` has 0 warnings; `mise run test` passes; `mise run run` ends with `Energy balance OK`; for changes that
   must keep the baseline, `mise run reference` matches.
 - Affected docs, the glossary and `docs/index.md` are updated; `mise run docs-check` passes.
 - Any significant decision has an ADR and an overview row.

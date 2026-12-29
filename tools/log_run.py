@@ -64,7 +64,7 @@ def log(folder, client):
                 row.pop("time")
                 metrics += [Metric(f"tick/{k}", float(v), started, tick) for k, v in row.items()]
 
-        params = [Param(k, str(run[k])) for k in ("mechanism", "price_day", "price_date", "households", "days", "git_commit")]
+        params = [Param(k, str(run[k])) for k in ("mechanism", "price_day", "price_date", "households", "cable_limit_kw", "overload_eur_per_kwh", "days", "git_commit")]
         tags = [RunTag(k, v) for k, v in values.items() if isinstance(v, str)]
         tags += [RunTag("run_folder", folder.name), RunTag("uncommitted_changes", str(run["uncommitted_changes"])),
                  RunTag("complete", str(run["complete_ticks"] == run["ticks"]))]

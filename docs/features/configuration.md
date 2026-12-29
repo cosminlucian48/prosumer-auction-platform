@@ -27,6 +27,9 @@ syntax: `Simulation__Days=2` sets `Simulation:Days`.
 | `Simulation:Days` | 1 | Length of the run (× 96 ticks) |
 | `Simulation:Mechanism` | `baseline` | How households are coordinated; only `baseline` exists so far |
 | `Simulation:PriceDay` | `median-spread` | Whose market prices to use: `small-spread`, `median-spread` or `large-spread` |
+| `Simulation:ElectricCars` | `true` | Whether dataset households have their electric car; adds `-cars` to the scenario |
+| `Simulation:CableLimitKw` | 400 | Most power the shared cable may carry, in either direction |
+| `Simulation:OverloadEurPerKWh` | 0.5 | Extra charge per kWh above the limit ([ADR-009](../adr/ADR-009-money-flows-and-valuation.md)) |
 | `Simulation:DelayAfterTurnMs` | 0 | Real-time pause per turn, only to watch a run |
 | `Simulation:HouseholdIds`, `Prosumers`, `Battery` | — | Which households and batteries; see [community.md](community.md#configuration) |
 | `Run:Scenario` | `normal-day` | Label; with the price day, the experiment in MLflow. Letters, digits, `-` and `_` |

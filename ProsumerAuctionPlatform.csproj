@@ -7,11 +7,15 @@
     <Nullable>enable</Nullable>
     <!--
       This project sits at the repo root, so the default globs would also pick up the vendored
-      framework (built by its own project), the local actress-mas-docs/ reference folder, and generated
+      framework and the tests (built by their own projects), the local actress-mas-docs/ reference folder, and generated
       output (run folders, the docs site).
     -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);lib/**;actress-mas-docs/**;runs/**;.docs-site/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);lib/**;tests/**;actress-mas-docs/**;runs/**;.docs-site/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ProsumerAuctionPlatform.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="lib/ActressMas/ActressMas.csproj" />

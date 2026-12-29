@@ -59,13 +59,15 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
                 "SELECT BuyEurPerKWh, SellEurPerKWh FROM Tariff WHERE ProsumerId = ? AND Period = ?", prosumerId, period)
                 .FirstOrDefault();
 
-        /// <summary>All households with their PV flag and battery (model data joined in).</summary>
+        /// <summary>All households with their PV flag, battery (model data joined in) and electric car.</summary>
         public List<HouseholdRow> GetHouseholds() =>
             _connection.Query<HouseholdRow>(
                 @"SELECT h.ProsumerId, h.HasPv, h.BatteryModel, h.InitialChargeKWh,
                          IFNULL(b.CapacityKWh, 0) AS CapacityKWh, IFNULL(b.MaxChargeKw, 0) AS MaxChargeKw,
-                         IFNULL(b.MaxDischargeKw, 0) AS MaxDischargeKw, IFNULL(b.RoundTripEfficiency, 1) AS RoundTripEfficiency
+                         IFNULL(b.MaxDischargeKw, 0) AS MaxDischargeKw, IFNULL(b.RoundTripEfficiency, 1) AS RoundTripEfficiency,
+                         c.DailyEnergyKWh AS CarDailyEnergyKWh, c.DeparturePeriod, c.ArrivalPeriod, c.ChargerKw
                   FROM Household h LEFT JOIN BatteryModel b ON b.Model = h.BatteryModel
+                                   LEFT JOIN ElectricCar c ON c.ProsumerId = h.ProsumerId
                   ORDER BY h.ProsumerId");
 
         /// <summary>The 96 market prices of a named price day, in order; empty if the name is unknown.</summary>
@@ -84,7 +86,7 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
         }
     }
 
-    /// <summary>A household from the dataset; battery fields are 0 when it has no battery.</summary>
+    /// <summary>A household from the dataset; battery fields are 0 when it has no battery, car fields null when it has no car.</summary>
     public sealed class HouseholdRow
     {
         public int ProsumerId { get; set; }
@@ -95,6 +97,10 @@ namespace ProsumerAuctionPlatform.DatabaseConnections
         public double MaxChargeKw { get; set; }
         public double MaxDischargeKw { get; set; }
         public double RoundTripEfficiency { get; set; }
+        public double? CarDailyEnergyKWh { get; set; }
+        public int? DeparturePeriod { get; set; }
+        public int? ArrivalPeriod { get; set; }
+        public double? ChargerKw { get; set; }
     }
 
     /// <summary>The day-ahead market price in one period.</summary>

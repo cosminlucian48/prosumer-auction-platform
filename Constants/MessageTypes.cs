@@ -18,6 +18,9 @@ namespace ProsumerAuctionPlatform.Constants
 
             /// <summary><c>generation n kWh</c></summary>
             public const string Generation = "generation";
+
+            /// <summary><c>car n kWh</c>: energy the electric car takes in.</summary>
+            public const string Car = "car";
         }
 
         /// <summary>Prosumer ↔ its battery agent.</summary>

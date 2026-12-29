@@ -21,12 +21,12 @@ scale and the live dashboard. The energy side stays as simple as it can be.
 This is a classic multi-agent problem: many agents that each want the best for themselves compete for
 one limited resource. The thesis solves the same problem in several ways and compares them.
 
-The problem is real in our data. Today the street's peak is 373 kW.
+The problem is real in our data. Without cars, the street's peak is 373 kW.
 
-- If every battery simply follows the price, it goes above 930 kW
+- With one car per home that charges on arrival, it is 1,226 kW.
+- If all batteries and cars follow the price instead, it goes above 3,000 kW.
+- With perfect coordination, everything fits into 350 kW
   ([results](features/central-optimum.md#results)).
-- If one car per home starts charging on arrival, with no price signal at all, it reaches about
-  1,300 kW (a one-off estimate: each car recharges the day's trip at 7.4 or 11 kW).
 
 ## 2. The approaches we compare
 
@@ -84,7 +84,7 @@ compares approaches with each other and doesn't promise savings.
 |---|---|---|
 | **Household** | Plans its battery and car in its own interest; bids or answers prices | Exists; planning is new |
 | **Load, PV, battery** | The devices of a household | Exist |
-| **Car** | Away during the day, back in the evening; must be charged before it leaves | New |
+| **Car** | Away during the day, back in the evening; must be charged before it leaves | Exists; charges on arrival |
 | **Coordinator** | Runs the auction or announces the prices. It sees only bids and plans, never a home's private data | New |
 | **Grid** | Supplies energy and bills the households | Exists |
 | **Tick** | The clock, one tick per 15 minutes | Exists |
@@ -133,8 +133,8 @@ Fairness (who saves how much) is reported for every run.
 
 ## 8. Data
 
-- **Homes:** 250 homes from the published GECAD dataset, 150 with a battery and 200 with PV. The dataset has two
-  cars per home, with trip, departure and arrival times; we use the first
+- **Homes:** 250 homes from the published GECAD dataset, 150 with a battery and 200 with PV.
+  The dataset has two cars per home, with trip, departure and arrival times; we use the first
   ([details](research/datasets.md)). Larger communities are made by copying homes.
 - **Prices:** real hourly prices for three days in 2023, picked by a rule
   ([central optimum](features/central-optimum.md)).

@@ -6,29 +6,30 @@ using ProsumerAuctionPlatform.DatabaseConnections;
 
 namespace ProsumerAuctionPlatform.Services
 {
-    /// <summary>One household to simulate: its agent name, its components and (if any) its battery.</summary>
-    public sealed record HouseholdSpec(string Name, CapabilitySettings Capabilities, BatterySettings? Battery);
+    /// <summary>One household to simulate: its agent name, its components and (if any) its battery and electric car.</summary>
+    public sealed record HouseholdSpec(string Name, CapabilitySettings Capabilities, BatterySettings? Battery, CarSpec? Car = null);
 
     /// <summary>
     /// Decides which households take part in a run.
     /// <list type="bullet">
     /// <item><b>Dataset (default):</b> households from the database with their real PV and battery
     /// allocation; all 250, or the ids in <c>Simulation:HouseholdIds</c>.</item>
-    /// <item><b>Manual:</b> the <c>Prosumers</c> list in the configuration, for hand-made test cases.</item>
+    /// <item><b>Manual:</b> the <c>Prosumers</c> list in the configuration, for hand-made test cases; without cars.</item>
     /// </list>
     /// </summary>
     public static class Community
     {
         public static IReadOnlyList<HouseholdSpec> Build(SimulationSettings settings) =>
-            settings.Prosumers.Count > 0 ? FromConfiguration(settings) : FromDataset(settings.Simulation.HouseholdIds);
+            settings.Prosumers.Count > 0 ? FromConfiguration(settings) : FromDataset(settings.Simulation);
 
         private static IReadOnlyList<HouseholdSpec> FromConfiguration(SimulationSettings settings) =>
             settings.Prosumers
                 .Select(p => new HouseholdSpec(p.Name, p.Capabilities, p.Capabilities.HasBattery ? p.BatteryFor(settings.Battery) : null))
                 .ToList();
 
-        private static IReadOnlyList<HouseholdSpec> FromDataset(IReadOnlyCollection<int> householdIds)
+        private static IReadOnlyList<HouseholdSpec> FromDataset(SimulationOptions simulation)
         {
+            IReadOnlyCollection<int> householdIds = simulation.HouseholdIds;
             var rows = DatabaseConnection.Instance.GetHouseholds();
             if (householdIds.Count > 0)
             {
@@ -39,10 +40,10 @@ namespace ProsumerAuctionPlatform.Services
                 rows = rows.Where(r => householdIds.Contains(r.ProsumerId)).ToList();
             }
 
-            return rows.Select(ToSpec).ToList();
+            return rows.Select(row => ToSpec(row, simulation.ElectricCars)).ToList();
         }
 
-        private static HouseholdSpec ToSpec(HouseholdRow row)
+        private static HouseholdSpec ToSpec(HouseholdRow row, bool withCar)
         {
             BatterySettings? battery = null;
             if (row.BatteryModel != null)
@@ -67,7 +68,10 @@ namespace ProsumerAuctionPlatform.Services
                 HasGenerator = row.HasPv,
                 HasBattery = battery != null,
             };
-            return new HouseholdSpec(AgentNames.GetProsumerName(row.ProsumerId), capabilities, battery);
+            CarSpec? car = withCar && row.CarDailyEnergyKWh is { } energy
+                ? new CarSpec(energy, row.DeparturePeriod!.Value, row.ArrivalPeriod!.Value, row.ChargerKw!.Value)
+                : null;
+            return new HouseholdSpec(AgentNames.GetProsumerName(row.ProsumerId), capabilities, battery, car);
         }
     }
 }

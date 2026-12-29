@@ -55,6 +55,9 @@ namespace ProsumerAuctionPlatform
             if (prosumer.Capabilities.HasGenerator)
                 Add(new ProsumerGeneratorAgent(prosumer.Name), AgentNames.GetGeneratorName(prosumer.Name));
 
+            if (prosumer.Car != null)
+                Add(new ProsumerCarAgent(prosumer.Name, prosumer.Car), AgentNames.GetCarName(prosumer.Name));
+
             if (prosumer.Battery != null)
                 Add(new ProsumerBatteryAgent(prosumer.Name, prosumer.Battery),
                     AgentNames.GetBatteryName(prosumer.Name));
@@ -65,9 +68,9 @@ namespace ProsumerAuctionPlatform
             int balanced = _prosumers.Count(p => p.LogSummary());
             var totals = _prosumers.Select(p => p.Totals).ToList();
             Serilog.Log.Information(
-                "Community: {Households} households, load {Load:F1} kWh, generation {Generation:F1} kWh, " +
+                "Community: {Households} households, load {Load:F1} kWh, cars {Car:F1} kWh, generation {Generation:F1} kWh, " +
                 "battery in {BatteryIn:F1} / out {BatteryOut:F1} kWh, import {Import:F1} kWh, export {Export:F1} kWh",
-                _prosumers.Count, totals.Sum(t => t.Load), totals.Sum(t => t.Generation),
+                _prosumers.Count, totals.Sum(t => t.Load), totals.Sum(t => t.Car), totals.Sum(t => t.Generation),
                 totals.Sum(t => t.BatteryIn), totals.Sum(t => t.BatteryOut), totals.Sum(t => t.Import), totals.Sum(t => t.Export));
             if (balanced == _prosumers.Count)
                 Serilog.Log.Information("Energy balance OK for all {Households} households", balanced);

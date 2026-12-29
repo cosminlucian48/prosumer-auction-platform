@@ -9,6 +9,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "lib", "lib", "{3A8DF596-E81
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ActressMas", "lib\ActressMas\ActressMas.csproj", "{319FBAD6-BA2F-43A1-84C0-B0412FCCD356}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProsumerAuctionPlatform.Tests", "tests\ProsumerAuctionPlatform.Tests\ProsumerAuctionPlatform.Tests.csproj", "{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -43,12 +47,25 @@ Global
 		{319FBAD6-BA2F-43A1-84C0-B0412FCCD356}.Release|x64.Build.0 = Release|Any CPU
 		{319FBAD6-BA2F-43A1-84C0-B0412FCCD356}.Release|x86.ActiveCfg = Release|Any CPU
 		{319FBAD6-BA2F-43A1-84C0-B0412FCCD356}.Release|x86.Build.0 = Release|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Debug|x64.Build.0 = Debug|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Debug|x86.Build.0 = Debug|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Release|x64.ActiveCfg = Release|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Release|x64.Build.0 = Release|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Release|x86.ActiveCfg = Release|Any CPU
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{319FBAD6-BA2F-43A1-84C0-B0412FCCD356} = {3A8DF596-E814-FECC-DD4B-D8EF8AAC1A0D}
+		{A9FC4686-38BE-4CB3-93F5-BD6BACE3C456} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {160E5694-F319-4314-B617-58D4FA5C019E}

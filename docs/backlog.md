@@ -22,8 +22,8 @@ complexity comes later, on top of something that works.
 | 1. Data correctness | ✅ Done 2026-12-17 | A 250-household day matches the reference model exactly |
 | 2. [Results in MLflow](features/results.md) | ✅ Done 2026-12-17 | Two runs can be compared in MLflow |
 | 3. [Market price and central optimum](features/central-optimum.md) | ✅ Done 2026-12-17 | The largest possible gain over the baseline is known |
-| [4. The shared cable, with electric cars](#step-4-the-shared-cable) | 🟡 Next | The street has cars, and the ideal result is known for several cable limits |
-| [5. Selfish agents](#step-5-selfish-agents) | ⚪ Planned | Homes plan for themselves until nobody wants to change, or the maximum number of rounds is reached |
+| 4. [The shared cable, with electric cars](features/central-optimum.md) | ✅ Done 2026-12-29 | The street has cars, and the ideal result is known for several cable limits |
+| [5. Selfish agents](#step-5-selfish-agents) | 🟡 Next | Homes plan for themselves until nobody wants to change, or the maximum number of rounds is reached |
 | [6. Auction](#step-6-auction) | ⚪ Planned | Homes bid for space on the cable, and the limit is respected |
 | [7. Price negotiation](#step-7-price-negotiation) | ⚪ Planned | Prices move until the plans fit on the cable |
 | 8. First comparison | ⚪ Planned | All approaches are side by side in MLflow: cost, overload, messages, rounds |
@@ -45,24 +45,16 @@ Only the ongoing or next step is split into tasks; a later step gets its own whe
 start. Tick a task when it's finished, put 🔵 in front of the one being worked on, and update the
 step's status in the roadmap.
 
-### Step 4: The shared cable
+### Step 5: Selfish agents
 
-- [x] 4.1 Owner decides the [rules](thesis-direction.md#rules-for-every-approach): what homes pay, what an
-  overload costs, when homes plan
-- [ ] 4.2 Replace the draft [ADR-009](adr/ADR-009-money-flows-and-valuation.md) to match 4.1
-- [ ] 4.3 Import the electric cars into the database, and add a car as a device of the household; the
-  baseline without cars stays, so that `mise run reference` still matches
-- [ ] 4.4 `tools/optimum.py`: batteries end the day as full as they started, cars are charged in time,
-  and the cable has a limit
-- [ ] 4.5 Pick the size of the overload charge and the cable limits to compare, and update the
-  [results](features/central-optimum.md#results)
-- [ ] 4.6 Add a test project, before the first new agent logic
+Not split into tasks yet: the [message protocol](#vpp-protocol) has to be decided first. What is already
+known: [notes for later steps](#notes-for-later-steps).
 
 ### Supporting tasks
 
 Not tied to a step; do them when convenient.
 
-- [ ] CI runs the build, the simulation and the reference comparison (today it only checks docs)
+- [ ] CI runs the build and the tests (today it only checks docs)
 - [ ] **Before publishing the code:** choose a project licence (there is none yet), and settle the
   ActressMAS licence (its `LICENSE` file is Apache 2.0, its source headers say GNU GPL): ask the
   author, or note the discrepancy in the thesis. Also check OMIE's terms for the price files in
@@ -78,6 +70,8 @@ What is already known, as input for when the step starts.
 - Models to follow: the charging games in [related work](research/related-work.md). Theory there says
   selfish agents can get close to the ideal in large groups; if ours do too, messages, failures and
   lying become the more interesting questions.
+- Decide how an overload charge is split among the homes that use the cable at that moment, for example
+  in proportion to their use.
 - Every home plans its own day, sees how full the cable gets, and plans again. If nobody changes
   their plan any more, that is a Nash equilibrium.
 - If all homes change at once they may keep jumping between the same hours. Letting them take turns
@@ -167,7 +161,6 @@ Not planned. The owner decides which ones move to the roadmap; anyone working he
 |---|---|---|
 | Blocking SQLite reads inside agent turns | Slows large runs; holds the turn barrier | Step 5 |
 | One day of data; day 2 repeats day 1 | Limits conclusions and learning strategies | Not planned; see [research/datasets.md](research/datasets.md) for candidates |
-| No test project | Only end-to-end checks (energy balance, reference model) | Step 4 |
 | Battery efficiency treated as round-trip; "kW" capacities read as kWh | The dataset paper doesn't say what its efficiency means | Stated as an assumption in the thesis |
-| Batteries end the day emptier than they start | Contradicts the dataset, where they end as full as they start | Step 4 for the ideal and all new approaches; the baseline keeps its rules, and its missing energy is priced |
+| Batteries end the day emptier than they start | Only in the baseline, which contradicts the dataset | The ideal and all new approaches end as full as they started; the baseline's missing energy is priced ([ADR-009](adr/ADR-009-money-flows-and-valuation.md)) |
 | Parallel mode unused | Sequential only | Not planned; see ActressMAS notes in [actressmas/04-pitfalls.md](actressmas/04-pitfalls.md) |

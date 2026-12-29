@@ -18,7 +18,7 @@ namespace ProsumerAuctionPlatform.Services
         private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
         private const double HoursPerTick = Utils.MinutesPerTick / 60.0;
         private const string TickColumns =
-            "load_kwh,pv_generation_kwh,battery_in_kwh,battery_out_kwh,battery_charge_kwh,import_kwh,export_kwh,cost_eur";
+            "load_kwh,car_kwh,pv_generation_kwh,battery_in_kwh,battery_out_kwh,battery_charge_kwh,import_kwh,export_kwh,cost_eur";
 
         /// <summary>Writes all files and returns the folder's path.</summary>
         public static string Write(SimulationSettings settings, RunRecorder recorder, MarketDay market, DateTimeOffset startedAt)
@@ -34,8 +34,8 @@ namespace ProsumerAuctionPlatform.Services
             File.WriteAllLines(Path.Combine(folder, "community_ticks.csv"),
                 community
                     .Select(t => $"{t.Tick},{Utils.TimeOfDay(t.Tick)},{Row(t.Values)}," +
-                        $"{Utils.Num(market.PriceAt(t.Tick))},{Utils.Num(MarketCost(t.Tick, t.Values, market))}")
-                    .Prepend($"tick,time,{TickColumns},market_price_eur_per_kwh,market_cost_eur"));
+                        $"{Utils.Num(market.PriceAt(t.Tick))},{Utils.Num(MarketCost(t.Tick, t.Values, market))},{Utils.Num(Overload(t.Values, settings.Simulation))}")
+                    .Prepend($"tick,time,{TickColumns},market_price_eur_per_kwh,market_cost_eur,overload_kwh"));
 
             File.WriteAllLines(Path.Combine(folder, "household_ticks.csv"),
                 recorder.Households
@@ -46,10 +46,10 @@ namespace ProsumerAuctionPlatform.Services
             File.WriteAllLines(Path.Combine(folder, "households.csv"),
                 households.Select(HouseholdRow).Prepend(
                     "household,has_pv,battery_capacity_kwh,battery_charging_efficiency,battery_discharging_efficiency," +
-                    "battery_max_charge_kw,battery_max_discharge_kw,load_kwh,pv_generation_kwh,battery_in_kwh,battery_out_kwh," +
+                    "battery_max_charge_kw,battery_max_discharge_kw,car_daily_kwh,car_departure_period,car_arrival_period,car_charger_kw,load_kwh,car_kwh,pv_generation_kwh,battery_in_kwh,battery_out_kwh," +
                     "battery_charge_start_kwh,battery_charge_end_kwh,import_kwh,export_kwh,billed_eur"));
 
-            WriteJson(folder, "metrics.json", Metrics(households, community, market));
+            WriteJson(folder, "metrics.json", Metrics(households, community, market, settings.Simulation));
 
             // Last on purpose: a folder without run.json is an unfinished write.
             WriteJson(folder, "run.json", Description(settings, recorder, market, startedAt, Path.GetFileName(folder), community.Count));
@@ -67,17 +67,22 @@ namespace ProsumerAuctionPlatform.Services
         }
 
         private static Dictionary<string, object> Metrics(
-            IReadOnlyList<HouseholdTotals> households, IReadOnlyList<(int Tick, HouseholdTick Values)> community, MarketDay market)
+            IReadOnlyList<HouseholdTotals> households, IReadOnlyList<(int Tick, HouseholdTick Values)> community, MarketDay market,
+            SimulationOptions simulation)
         {
-            // Mechanisms are compared on the adjusted cost: without the battery term, simply draining the
+            // Mechanisms are compared on the total cost. It contains the battery term because without the battery term, simply draining the
             // batteries would look like a gain (ADR-009).
             double marketCost = community.Sum(t => MarketCost(t.Tick, t.Values, market));
             double batteryDifference = households.Sum(h =>
                 (h.ChargeAtStart - h.ChargeAtEnd) * market.RefillPrice(h.Household.Battery?.ChargingEfficiency ?? 1));
 
+            double overload = community.Sum(t => Overload(t.Values, simulation));
+            double overloadCost = overload * simulation.OverloadEurPerKWh;
+
             var metrics = new Dictionary<string, object>
             {
                 ["load_kwh"] = households.Sum(h => h.Sum.Load),
+                ["car_kwh"] = households.Sum(h => h.Sum.Car),
                 ["pv_generation_kwh"] = households.Sum(h => h.Sum.Generation),
                 ["import_kwh"] = households.Sum(h => h.Sum.Import),
                 ["export_kwh"] = households.Sum(h => h.Sum.Export),
@@ -89,10 +94,13 @@ namespace ProsumerAuctionPlatform.Services
                 ["market_cost_eur"] = marketCost,
                 ["battery_difference_eur"] = batteryDifference,
                 ["adjusted_market_cost_eur"] = marketCost + batteryDifference,
+                ["overload_kwh"] = overload,
+                ["overload_cost_eur"] = overloadCost,
+                ["total_cost_eur"] = marketCost + batteryDifference + overloadCost,
                 ["max_energy_balance_error_kwh"] = households.Max(h => Math.Abs(h.Imbalance)),
             };
 
-            // Peaks are net at community level: what would flow through a shared transformer.
+            // Peaks are net at community level: what would flow through the shared cable.
             if (community.Count > 0)
             {
                 AddPeak("import", community.MaxBy(t => t.Values.Import - t.Values.Export), sign: 1);
@@ -129,6 +137,9 @@ namespace ProsumerAuctionPlatform.Services
                 households = recorder.Households.Count,
                 households_with_pv = recorder.Households.Count(h => h.Capabilities.HasGenerator),
                 households_with_battery = recorder.Households.Count(h => h.Battery != null),
+                households_with_car = recorder.Households.Count(h => h.Car != null),
+                cable_limit_kw = settings.Simulation.CableLimitKw,
+                overload_eur_per_kwh = settings.Simulation.OverloadEurPerKWh,
                 days = settings.Simulation.Days,
                 ticks = recorder.TotalTicks,
                 complete_ticks = completeTicks,
@@ -139,7 +150,7 @@ namespace ProsumerAuctionPlatform.Services
 
         private static HouseholdTotals Totals(HouseholdSpec household, RunRecorder recorder)
         {
-            var sum = new HouseholdTick(0, 0, 0, 0, 0, 0, 0, 0);
+            var sum = HouseholdTick.Zero;
             double chargeAtStart = household.Battery?.InitialChargeKWh ?? 0;
             double chargeAtEnd = chargeAtStart;
             foreach (var (_, values) in recorder.TicksOf(household.Name))
@@ -156,22 +167,32 @@ namespace ProsumerAuctionPlatform.Services
             // Efficiency 1 without a battery, so calculations over all households need no special case.
             Utils.Num(h.Household.Battery?.ChargingEfficiency ?? 1), Utils.Num(h.Household.Battery?.DischargingEfficiency ?? 1),
             Limit(h.Household.Battery?.MaxChargeKw), Limit(h.Household.Battery?.MaxDischargeKw),
-            Utils.Num(h.Sum.Load), Utils.Num(h.Sum.Generation), Utils.Num(h.Sum.BatteryIn), Utils.Num(h.Sum.BatteryOut),
+            // Empty without a car.
+            Limit(h.Household.Car?.DailyEnergyKWh), h.Household.Car?.DeparturePeriod.ToString(CultureInfo.InvariantCulture) ?? "",
+            h.Household.Car?.ArrivalPeriod.ToString(CultureInfo.InvariantCulture) ?? "", Limit(h.Household.Car?.ChargerKw),
+            Utils.Num(h.Sum.Load), Utils.Num(h.Sum.Car), Utils.Num(h.Sum.Generation), Utils.Num(h.Sum.BatteryIn), Utils.Num(h.Sum.BatteryOut),
             Utils.Num(h.ChargeAtStart), Utils.Num(h.ChargeAtEnd),
             Utils.Num(h.Sum.Import), Utils.Num(h.Sum.Export), Utils.Num(h.Sum.CostEur ?? 0));
 
-        /// <summary>A power limit; empty = unlimited or no battery.</summary>
+        /// <summary>A number that may be missing; empty = unlimited, or no such device.</summary>
         private static string Limit(double? kw) => kw is { } value ? Utils.Num(value) : "";
 
         /// <summary>
-        /// What the community's net energy of one tick costs the VPP on the market; negative = it earns.
-        /// Households' imports and exports cancel out: the VPP supplies everyone and only trades the rest.
+        /// What the community's net energy of one tick costs at the market price; negative = it earns.
+        /// Every household pays this price for its own net energy, so the sum is the community's cost.
         /// </summary>
         private static double MarketCost(int tick, HouseholdTick community, MarketDay market) =>
             (community.Import - community.Export) * market.PriceAt(tick);
 
+        /// <summary>
+        /// Energy of one tick above the cable limit (kWh), in either direction: the cable doesn't care
+        /// whether the street imports or exports.
+        /// </summary>
+        private static double Overload(HouseholdTick community, SimulationOptions simulation) =>
+            Math.Max(0, Math.Abs(community.Import - community.Export) - simulation.CableLimitKw * HoursPerTick);
+
         private static string Row(HouseholdTick t) => string.Join(',',
-            Utils.Num(t.Load), Utils.Num(t.Generation), Utils.Num(t.BatteryIn), Utils.Num(t.BatteryOut),
+            Utils.Num(t.Load), Utils.Num(t.Car), Utils.Num(t.Generation), Utils.Num(t.BatteryIn), Utils.Num(t.BatteryOut),
             Utils.Num(t.BatteryCharge), Utils.Num(t.Import), Utils.Num(t.Export),
             t.CostEur is { } cost ? Utils.Num(cost) : "");
 
@@ -208,7 +229,7 @@ namespace ProsumerAuctionPlatform.Services
         {
             /// <summary>The energy balance check of the end summary; 0 when balanced.</summary>
             public double Imbalance =>
-                (Sum.Generation - Sum.Load) - (Sum.Export - Sum.Import) - (Sum.BatteryIn - Sum.BatteryOut);
+                (Sum.Generation - Sum.Load - Sum.Car) - (Sum.Export - Sum.Import) - (Sum.BatteryIn - Sum.BatteryOut);
         }
     }
 }

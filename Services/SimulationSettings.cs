@@ -42,9 +42,10 @@ namespace ProsumerAuctionPlatform.Services
 
         /// <summary>
         /// What is being simulated, including the price day: costs are only comparable between runs with
-        /// the same prices, so each price day is its own scenario (and its own experiment in MLflow).
+        /// the same prices and the same demand, so each price day, with or without cars, is its own scenario (and its own experiment in MLflow).
         /// </summary>
-        public string Scenario => $"{Run.Scenario}-{Simulation.PriceDay}";
+        public string Scenario =>
+            $"{Run.Scenario}{(Simulation.ElectricCars ? "-cars" : "")}-{Simulation.PriceDay}";
 
         private void Validate()
         {
@@ -56,6 +57,8 @@ namespace ProsumerAuctionPlatform.Services
             Require(Simulation.Mechanism == SimulationOptions.Baseline,
                 $"Simulation:Mechanism must be '{SimulationOptions.Baseline}'; no other mechanism exists yet.");
             Require(!string.IsNullOrWhiteSpace(Simulation.PriceDay), "Simulation:PriceDay is required.");
+            Require(Simulation.CableLimitKw > 0, "Simulation:CableLimitKw must be greater than 0.");
+            Require(Simulation.OverloadEurPerKWh >= 0, "Simulation:OverloadEurPerKWh must not be negative.");
             Require(IsSlug(Run.Scenario), "Run:Scenario may only contain letters, digits, '-' and '_'.");
             Require(IsSlug(RunName), "Run:Name may only contain letters, digits, '-' and '_'.");
 
@@ -97,6 +100,18 @@ namespace ProsumerAuctionPlatform.Services
         /// influence the baseline's behaviour, only what its energy costs on the market.
         /// </summary>
         public string PriceDay { get; set; } = "median-spread";
+
+        /// <summary>Whether dataset households have their electric car (one each). Manual households never do.</summary>
+        public bool ElectricCars { get; set; } = true;
+
+        /// <summary>The most power the community's shared cable may carry, in either direction (kW).</summary>
+        public double CableLimitKw { get; set; } = 400;
+
+        /// <summary>
+        /// Extra charge per kWh above the cable limit. It isn't a real tariff: it is the rule of the game
+        /// that makes the cable matter to self-interested households (ADR-009).
+        /// </summary>
+        public double OverloadEurPerKWh { get; set; } = 0.5;
 
         /// <summary>Simulated days; each day is 96 ticks of 15 minutes.</summary>
         public int Days { get; set; } = 1;

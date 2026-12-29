@@ -29,6 +29,9 @@ _Code_: generator agent (`ProsumerGeneratorAgent`).
 **Battery**: A household's energy storage, with a capacity, power limits and efficiencies.
 _Avoid_: ESS, BESS (dataset terms), storage unit.
 
+**Electric car**: The household's car. It is away during the day and has to regain its trip's energy while it is at home; it never delivers energy back.
+_Avoid_: EV (dataset term), vehicle.
+
 **State of charge**: The energy currently stored in a battery, in kWh.
 _Avoid_: SOC percentage (state the unit), capacity.
 
@@ -45,7 +48,7 @@ _Avoid_: time slot, hh:mm string keys.
 
 ## Energy and money
 
-**Net energy**: PV generation minus load for a household in one tick; positive is a surplus, negative a deficit.
+**Net energy**: PV generation minus load and car for a household in one tick; positive is a surplus, negative a deficit.
 
 **Import**: Energy a household takes from the grid in a tick.
 _Avoid_: buy (for energy amounts), consumption.
@@ -61,11 +64,11 @@ _Avoid_: sell price (except as the database column name), feed-in factor.
 
 **Bill**: A household's net cost over a run: imports at the buy price minus exports at the feed-in price; positive means the household pays.
 
-**Energy balance check**: The end-of-run test that, per household, PV generation − load = (export − import) + (energy into the battery − energy out of it).
+**Energy balance check**: The end-of-run test that, per household, PV generation − load − car = (export − import) + (energy into the battery − energy out of it).
 
 **Baseline**: Today's behaviour (battery first, then grid, no coordination), against which every change and mechanism is compared.
 
-**Central optimum**: The best result possible for the whole community when one planner controls every battery and knows the whole day in advance; the upper bound for every mechanism.
+**Central optimum**: The best result possible for the whole community when one planner controls every battery and car and knows the whole day in advance; the upper bound for every mechanism.
 _Avoid_: central optimisation (that is a mechanism the VPP can use), benchmark.
 
 **Reference model**: An independent plain-loop implementation of the baseline rules (`tools/reference_model.py`) whose totals must equal the simulation's.
@@ -77,7 +80,11 @@ _Avoid_: strategy, policy (for the whole run).
 
 **Price day**: The calendar day a run takes its market prices from, named after its price spread: small, median or large.
 
-**Adjusted market cost**: What the community's net energy costs on the market, plus the price of energy missing from the batteries at the end. Mechanisms are compared on it.
+**Adjusted market cost**: What the community's net energy costs on the market, plus the price of energy missing from the batteries at the end.
+
+**Total cost**: Adjusted market cost plus the overload charge. Mechanisms are compared on it.
+
+**Overload charge**: The extra price per kWh above the cable limit; a rule of the game, not a real tariff.
 
 **Scenario**: The circumstances a run simulates, e.g. a normal day. Runs of the same scenario are compared with each other.
 
@@ -93,10 +100,10 @@ _Avoid_: aggregator, grid operator.
 **VPP (virtual power plant)**: Many small devices that act together like one larger plant; here the role the coordinator plays.
 _Avoid_: using it as an agent name.
 
-**Cable limit** *(planned)*: The maximum power the community's shared cable may carry.
+**Cable limit**: The maximum power the community's shared cable may carry.
 _Avoid_: transformer limit, grid capacity.
 
-**Overload** *(planned)*: A moment in which the community's net power exceeds the cable limit.
+**Overload**: A moment in which the community's net power exceeds the cable limit.
 _Avoid_: congestion (fine in "congestion game").
 
 **Plan** *(planned)*: What a home's battery will do in every tick of the day.

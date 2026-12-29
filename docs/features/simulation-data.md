@@ -27,6 +27,8 @@ The script:
 - verifies the workbook's MD5 checksum (Zenodo v1.5);
 - checks the sheet layouts, the household and period ids, non-negative values, battery flags
   against battery models, and that there is no PV production without a PV allocation;
+- checks that the cars' departure and arrival periods agree with the "at home" sheet, and that every car
+  can regain its trip's energy at home;
 - checks that every price day has 24 hours, shifts them from Spanish to Portuguese time, and picks the
   three price days;
 - writes to a temporary file and replaces the database only on success.
@@ -46,18 +48,21 @@ day; tick *n* reads period *n* mod 96 (`Utils.Period`).
 | `Load` | `ProsumerId`, `Period`, `EnergyKWh` | Load | Load agent |
 | `Generation` | `ProsumerId`, `Period`, `EnergyKWh` | PV generation (0 without PV) | Generator agent |
 | `Tariff` | `ProsumerId`, `Period`, `BuyEurPerKWh`, `SellEurPerKWh` | Retail buy price (two time-of-use profiles) and feed-in price (0.045 €/kWh) | Grid agent |
+| `ElectricCar` | `ProsumerId`, `DailyEnergyKWh`, `DeparturePeriod`, `ArrivalPeriod`, `ChargerKw` | The first of each household's two cars. Energy per day includes charging losses; it is away from `DeparturePeriod` up to the one before `ArrivalPeriod` | `Services/Community.cs` |
 | `MarketPrice` | `Date`, `Period`, `EurPerKWh` | Day-ahead market price for Portugal, every day of January–February 2023 (hourly, repeated for the four periods of an hour) | `Services/MarketDay.cs` |
 | `PriceDay` | `Name`, `Date`, `SpreadEurPerKWh` | The days with the smallest, median and largest price spread ([ADR-009](../adr/ADR-009-money-flows-and-valuation.md)) | `Services/MarketDay.cs` |
 | `Metadata` | `Key`, `Value` | Source, citation, checksum, units | — |
 
-Access is read-only through `DatabaseConnections/DatabaseConnection.cs`. The dataset's EV sheets
-aren't extracted yet.
+Access is read-only through `DatabaseConnections/DatabaseConnection.cs`. The dataset's second
+car, public chargers and car battery levels aren't extracted.
 
 ## Rules
 
 - Never edit the files in `data/source/`; change the build script and rebuild instead.
 - The source labels load and PV as kW (average power per period); the script stores kWh.
 - The source labels battery and EV capacities "kW"; they are treated as kWh.
+- A car's charger is the household's wall charger (sheet `Limits`: 7.4 or 11 kW). The sheet
+  `Max EV1 Dis-Charge` mixes in public chargers around the trips, so it isn't used.
 - One figure per battery model is stored as `RoundTripEfficiency`.
 
 ## Temporary

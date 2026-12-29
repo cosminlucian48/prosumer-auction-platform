@@ -12,6 +12,7 @@ namespace ProsumerAuctionPlatform.Constants
 
         public static string GetProsumerName(int prosumerId) => $"{ProsumerPrefix}{prosumerId}";
         public static string GetBatteryName(string prosumerName) => $"battery{prosumerName}";
+        public static string GetCarName(string prosumerName) => $"car{prosumerName}";
         public static string GetGeneratorName(string prosumerName) => $"generator{prosumerName}";
         public static string GetLoadName(string prosumerName) => $"load{prosumerName}";
 

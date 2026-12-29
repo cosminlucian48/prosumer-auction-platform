@@ -153,6 +153,34 @@ def read_households(wb, models):
     return households
 
 
+def read_cars(wb):
+    """The first of each household's two cars: 'EVs' rows 6-25, its wall charger from 'Limits' row 7.
+
+    Rows: household, energy taken from the household per day (kWh, charging losses included), first
+    period away, first period back at home (0-95), charger (kW). The battery levels in the source aren't used: a car has to
+    regain the energy of its trip, whatever its level.
+    """
+    evs, limits, at_home = wb.sheet("EVs"), wb.sheet("Limits"), read_matrix(wb, "EV1 at Home (x)", "EV1 at home")
+    layout = {"A6": "EV1", "A11": "Efficiency", "A15": "Departure period", "A16": "Arrival period", "A18": "Consumption (kWh)"}
+    if any(evs.get(ref) != text for ref, text in layout.items()) or limits.get("A7") != "Premium Charger EDP capacity (kW)":
+        fail("EVs or Limits: unexpected layout")
+    cars = []
+    for h in range(1, HOUSEHOLDS + 1):
+        c = column(h + 1)
+        trip, efficiency = number(evs, f"{c}18", "trip energy"), number(evs, f"{c}11", "car efficiency")
+        # The source counts periods from 1.
+        departure, arrival = (int(number(evs, f"{c}{r}", "car times")) - 1 for r in (15, 16))
+        charger = number(limits, f"{c}7", "charger power")
+        if not (trip > 0 and 0 < efficiency <= 1 and 0 < departure < arrival < PERIODS and charger > 0):
+            fail(f"household {h}: implausible car data")
+        if any((at_home[(h, p)] == 1) != (p < departure or p >= arrival) for p in range(PERIODS)):
+            fail(f"household {h}: 'EV1 at Home (x)' disagrees with the departure and arrival periods")
+        if trip / efficiency > (departure + PERIODS - arrival) * charger * HOURS_PER_PERIOD:
+            fail(f"household {h}: the car can't regain its trip's energy at home")
+        cars.append((h, trip / efficiency, departure, arrival, charger))
+    return cars
+
+
 def read_omie_file(day):
     """{hour: EUR/MWh} for Portugal. Rows are year;month;day;hour;Portugal;Spain; hour 1 starts at 00:00 Spanish time."""
     files = sorted(MARKET_SOURCE.glob(f"marginalpdbcpt_{day:%Y%m%d}.*"))
@@ -204,6 +232,7 @@ def build():
     pv_kw = read_matrix(wb, "PV", "PV")
     buy = read_matrix(wb, "Buy Price", "buy price")
     sell = read_matrix(wb, "Sell Price", "sell price")
+    cars = read_cars(wb)
 
     market = read_market_prices()
     price_days = pick_price_days(market)
@@ -236,6 +265,9 @@ def build():
             ProsumerId INTEGER NOT NULL, Period INTEGER NOT NULL,
             BuyEurPerKWh REAL NOT NULL, SellEurPerKWh REAL NOT NULL,
             PRIMARY KEY (ProsumerId, Period)) WITHOUT ROWID;
+        CREATE TABLE ElectricCar (
+            ProsumerId INTEGER PRIMARY KEY REFERENCES Household(ProsumerId), DailyEnergyKWh REAL NOT NULL,
+            DeparturePeriod INTEGER NOT NULL, ArrivalPeriod INTEGER NOT NULL, ChargerKw REAL NOT NULL);
         CREATE TABLE MarketPrice (
             Date TEXT NOT NULL, Period INTEGER NOT NULL, EurPerKWh REAL NOT NULL,
             PRIMARY KEY (Date, Period)) WITHOUT ROWID;
@@ -258,6 +290,7 @@ def build():
     db.executemany("INSERT INTO Load VALUES (?, ?, ?)", [(h, p, load_kw[(h, p)] * HOURS_PER_PERIOD) for h, p in keys])
     db.executemany("INSERT INTO Generation VALUES (?, ?, ?)", [(h, p, pv_kw[(h, p)] * HOURS_PER_PERIOD) for h, p in keys])
     db.executemany("INSERT INTO Tariff VALUES (?, ?, ?, ?)", [(h, p, buy[(h, p)], sell[(h, p)]) for h, p in keys])
+    db.executemany("INSERT INTO ElectricCar VALUES (?, ?, ?, ?, ?)", cars)
     db.executemany("INSERT INTO MarketPrice VALUES (?, ?, ?)", [
         (day.isoformat(), p, prices[int(p * HOURS_PER_PERIOD)]) for day, prices in market.items() for p in range(PERIODS)])
     db.executemany("INSERT INTO PriceDay VALUES (?, ?, ?)", price_days)
@@ -272,6 +305,7 @@ def build():
     print(f"wrote {OUTPUT.relative_to(HERE.parent)} ({OUTPUT.stat().st_size // 1024} KiB): "
           f"{len(households)} households ({with_pv} with PV, {with_battery} with a battery), "
           f"{PERIODS} periods, {len(models)} battery models; household 1 load {h1_load:.3f} kWh/day")
+    print(f"electric cars: {len(cars)}, one per household, {sum(c[1] for c in cars):.1f} kWh/day")
     print(f"market prices: {len(market)} days; " + ", ".join(
         f"{name} = {day} ({spread:.4f} EUR/kWh)" for name, day, spread in price_days))
 

@@ -34,10 +34,11 @@ try
     Log.Information("Environment {Environment}, Seq {SeqUrl}, run {CorrelationId}", environment, settings.Seq.Url, Utils.CorrelationId);
     var households = Community.Build(settings);
     var market = MarketDay.Load(settings.Simulation.PriceDay);
-    Log.Information("Simulating {Households} household(s) ({Source}), {WithPv} with PV, {WithBattery} with a battery, " +
+    Log.Information("Simulating {Households} household(s) ({Source}), {WithPv} with PV, {WithBattery} with a battery, {WithCar} with a car, " +
         "for {Days} day(s) = {Ticks} ticks of {Minutes} min",
         households.Count, settings.Prosumers.Count > 0 ? "manual" : "dataset",
         households.Count(h => h.Capabilities.HasGenerator), households.Count(h => h.Battery != null),
+        households.Count(h => h.Car != null),
         settings.Simulation.Days, settings.TotalTicks, Utils.MinutesPerTick);
 
     Log.Information("Market prices: {PriceDay} ({Date})", market.Name, market.Date);

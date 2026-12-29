@@ -28,6 +28,10 @@ run = "python3 tools/check_docs.py"
 description = "Build the solution"
 run = "dotnet build ProsumerAuctionPlatform.sln"
 
+[tasks.test]
+description = "Run the tests (whole simulated days, checked against the reference model's totals)"
+run = "dotnet test ProsumerAuctionPlatform.sln"
+
 [tasks.run]
 description = "Run the simulation on the host, with fnox config and secrets"
 run = "fnox exec -- dotnet run --project ProsumerAuctionPlatform.csproj"
@@ -40,7 +44,7 @@ run = [
 ]
 
 [tasks.optimum]
-description = "Compute the central optimum for the newest baseline run and log it to MLflow"
+description = "Compute the central optimum (the ideal) for the newest baseline run and log it to MLflow"
 run = [
   "uv run --script tools/optimum.py",
   "uv run --script tools/log_run.py",

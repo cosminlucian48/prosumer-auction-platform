@@ -17,7 +17,7 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 | [architecture.md](architecture.md) | Components, agents, data flow per tick, messages, runtime and tooling |
 | [features/simulation-run.md](features/simulation-run.md) | Ticks, horizon, running, output, baseline check |
 | [features/results.md](features/results.md) | Run folders, metrics, comparing runs in MLflow |
-| [features/central-optimum.md](features/central-optimum.md) | The most any coordination could gain, per price day |
+| [features/central-optimum.md](features/central-optimum.md) | The ideal result every approach is measured against, per price day and cable limit |
 | [features/energy-settlement.md](features/energy-settlement.md) | Readings, battery rules, import/export, billing, energy balance check |
 | [features/community.md](features/community.md) | Which households take part: dataset or manual, batteries |
 | [features/simulation-data.md](features/simulation-data.md) | The dataset, the database build, the data model |
@@ -37,7 +37,7 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 | [ADR-006](adr/ADR-006-gecad-dataset-and-database.md) | GECAD v1.5 dataset, SQLite built from the unchanged source |
 | [ADR-007](adr/ADR-007-thesis-direction-vpp.md) | Thesis direction: a multi-agent VPP of households (superseded by ADR-010) |
 | [ADR-008](adr/ADR-008-mlflow-for-results.md) | Record every run in a run folder and in MLflow |
-| [ADR-009](adr/ADR-009-money-flows-and-valuation.md) | The VPP is the households' energy supplier, and leftover battery energy has a price |
+| [ADR-009](adr/ADR-009-money-flows-and-valuation.md) | Every home pays the market price, and overloading the cable costs extra |
 | [ADR-010](adr/ADR-010-direction-agents-sharing-a-cable.md) | Thesis direction: agents that share one cable |
 
 ## Background research

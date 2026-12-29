@@ -25,7 +25,7 @@ mise run down   # stop the stack
 
 - **Run folder:** the results as files, and optionally in MLflow; see [results.md](results.md).
 - **Console** (Information and above): the run settings, then the end summary:
-    - `Community:` totals for all households (load, PV generation, battery in/out, import, export);
+    - `Community:` totals for all households (load, cars, PV generation, battery in/out, import, export);
     - `Energy balance OK for all N households`, or an error naming how many failed;
     - `Grid summary:` ticks settled, total import/export, net from grid, total billed.
 - **Seq** (Debug and above): additionally every message, per-household `Summary prosumer…` lines,
@@ -37,8 +37,18 @@ mise run down   # stop the stack
 the baseline rules. With all dataset households, its totals and total bill must equal the
 simulation's `Community:` and `Grid summary:` lines.
 
-Current baseline (1 day, 250 households): import 3,398.087 kWh, export 341.492 kWh, total billed
-596.1811 €.
+One day, 250 households:
+
+| | Import | Export | Total billed |
+|---|---|---|---|
+| With cars (default) | 6,056.585 kWh | 341.492 kWh | 1,154.1227 € |
+| Without cars | 3,398.087 kWh | 341.492 kWh | 596.1811 € |
+
+Without cars: `Simulation__ElectricCars=false mise run run`, against
+`python3 tools/reference_model.py data/gecad-community.db --no-cars`.
+
+`mise run test` runs whole days with all agents and checks these totals automatically, plus that every car
+is charged in time and only at home, that energy balances, and that batteries stay within their capacity.
 
 ## Decisions
 
