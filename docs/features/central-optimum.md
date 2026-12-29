@@ -29,9 +29,9 @@ the newest baseline run and writes a run folder of the same shape
 | `median-spread` (2023-02-02) | €525.54 | €434.84 | €90.70 | 373 → 933 kW |
 | `large-spread` (2023-01-20) | €375.42 | €149.80 | €225.63 | 373 → 995 kW |
 
-**The optimum ignores the transformer.** Batteries all charge in the cheapest hours, which raises the
+**The optimum ignores the shared cable.** Batteries all charge in the cheapest hours, which raises the
 peak far above the baseline's. A one-off calculation with a limit on the community's net exchange
-shows what respecting a transformer would cost:
+shows what respecting a cable limit would cost:
 
 | Limit | Gain left, `small-spread` | Gain left, `median-spread` | Gain left, `large-spread` |
 |---|---|---|---|
@@ -41,7 +41,7 @@ shows what respecting a transformer would cost:
 | 250 kW | €12.3 | €60.9 | €154.6 |
 | 150 kW | €6.3 | €30.1 | €84.2 |
 
-So there is something to gain on every price day, and the market and the transformer really do pull in
+So there is something to gain on every price day, and following the price and protecting the cable really do pull in
 different directions.
 
 ## Rules
@@ -68,5 +68,5 @@ different directions.
 - No grid fees or taxes, so energy traded through the grid looks cheaper than it is
   ([ADR-009](../adr/ADR-009-money-flows-and-valuation.md#consequences)).
 - No battery wear.
-- The transformer limit isn't part of the script yet; the second table came from a throwaway
-  calculation. It comes with the grid operator (backlog step 6).
+- The cable limit isn't part of the script yet; the second table came from a throwaway
+  calculation. It comes with [backlog step 4](../backlog.md#step-4-the-shared-cable).

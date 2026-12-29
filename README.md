@@ -8,8 +8,8 @@ store energy, built on the [ActressMAS](https://github.com/florinleon/ActressMas
 energy every tick (battery first, then grid), and a grid agent bills it with its own tariff. Runs
 are turn-based, repeatable, and end with energy totals and bills.
 
-**Direction:** a multi-agent virtual power plant (VPP) that coordinates the households' flexibility
-for market value and grid congestion ([docs/thesis-direction.md](docs/thesis-direction.md)).
+**Direction:** homes with batteries share one power cable, and self-interested agents have to agree on
+who charges when. The thesis compares selfish behaviour, an auction and a price negotiation ([docs/thesis-direction.md](docs/thesis-direction.md)).
 
 Documentation: [docs/index.md](docs/index.md). Working rules: [AGENTS.md](AGENTS.md). Glossary:
 [CONTEXT.md](CONTEXT.md).

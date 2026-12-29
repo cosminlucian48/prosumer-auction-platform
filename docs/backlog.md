@@ -7,36 +7,37 @@ What is being worked on, what comes next, and what still needs a decision. The d
 
 ## Roadmap
 
-The work has two phases: first a complete, standard VPP that runs end to end, then literature and
-depth. Each step keeps the simulation working and documented. Today's behaviour is the baseline,
-checked by `mise run reference` ([features/simulation-run.md](features/simulation-run.md#baseline-check)).
+Two phases: first the bedrock, a simple version of every approach that runs end to end; then literature
+and depth.
 
-### Phase 1: Standard implementation
+### Phase 1: The bedrock
 
-**Goal:** every part of the VPP exists in its simplest standard form and runs end to end. No
-research question has to be chosen for this phase.
+**Goal:** the same problem, solved by each approach in its simplest form, and compared.
+
+**Rule:** nothing from the [ideas list](#ideas-and-extensions) is added before step 8 is done. More
+complexity comes later, on top of something that works.
 
 | Step | Status | Done when |
 |---|---|---|
 | 1. Data correctness | ✅ Done 2026-12-17 | A 250-household day matches the reference model exactly |
 | 2. [Results in MLflow](features/results.md) | ✅ Done 2026-12-17 | Two runs can be compared in MLflow |
 | 3. [Market price and central optimum](features/central-optimum.md) | ✅ Done 2026-12-17 | The largest possible gain over the baseline is known |
-| [4. Option model](#step-4-option-model) | 🟡 Next | A baseline strategy built on options gives exactly today's totals |
-| [5. VPP agent and protocol](#step-5-vpp-agent-and-protocol) | ⚪ Planned | The VPP dispatches households centrally, via options |
-| [6. Grid operator](#step-6-grid-operator) | ⚪ Planned | Congestion is detected, and the VPP follows the grid operator's requests |
-| [7. Revenue sharing and full comparison](#step-7-revenue-sharing-and-full-comparison) | ⚪ Planned | The whole chain runs, and is compared with the baseline and the optimum in MLflow |
+| [4. The shared cable, with electric cars](#step-4-the-shared-cable) | 🟡 Next | The street has cars, and the ideal result is known for several cable limits |
+| [5. Selfish agents](#step-5-selfish-agents) | ⚪ Planned | Homes plan for themselves until nobody wants to change, or the maximum number of rounds is reached |
+| [6. Auction](#step-6-auction) | ⚪ Planned | Homes bid for space on the cable, and the limit is respected |
+| [7. Price negotiation](#step-7-price-negotiation) | ⚪ Planned | Prices move until the plans fit on the cable |
+| 8. First comparison | ⚪ Planned | All approaches are side by side in MLflow: cost, overload, messages, rounds |
 
 ### Phase 2: Literature and depth
 
-**Goal:** understand the topic in depth, choose the focus, and extend the standard VPP. This phase is
-open on purpose: steps 8 and 9 decide what the later steps contain.
+**Goal:** find our own angle, then stress the approaches and show them.
 
 | Step | Status | Done when |
 |---|---|---|
-| [8. Literature deep dives](#step-8-literature-deep-dives) | ⚪ Planned | Each topic has a research note: what exists, what is missing, what we could add |
-| 9. [Choose the research focus](#research-question-focus) | ⚪ Planned | The research questions in [thesis-direction.md](thesis-direction.md#3-research-questions) are final |
-| 10. Expand the solution | ⚪ Planned | The mechanisms the focus needs are built; candidates: [ideas and extensions](#ideas-and-extensions) |
-| 11. [Final experiments](thesis-direction.md#7-experiments) | ⚪ Planned | All scenarios and sensitivity checks are run, with tables and charts for the thesis |
+| [9. Literature and final questions](#step-9-literature-and-final-questions) | ⚪ Planned | We know what exists, and the [research questions](thesis-direction.md#3-research-questions) are final |
+| [10. Stress tests](#step-10-stress-tests) | ⚪ Planned | Results for 1,000 homes, failing agents and lying agents |
+| 11. [Live dashboard](thesis-direction.md#9-live-dashboard) | ⚪ Planned | The agents, the cable and the bids can be watched in a browser |
+| 12. [Final experiments](thesis-direction.md#7-experiments) | ⚪ Planned | All experiments are run, with tables and charts for the thesis |
 
 ## Tasks
 
@@ -44,58 +45,73 @@ Only the ongoing or next step is split into tasks; a later step gets its own whe
 start. Tick a task when it's finished, put 🔵 in front of the one being worked on, and update the
 step's status in the roadmap.
 
-### Step 4: Option model
+### Step 4: The shared cable
 
-Not split into tasks yet: [looking ahead](#looking-ahead) has to be decided first. What is already
-known: [notes](#step-4-options).
+- [x] 4.1 Owner decides the [rules](thesis-direction.md#rules-for-every-approach): what homes pay, what an
+  overload costs, when homes plan
+- [ ] 4.2 Replace the draft [ADR-009](adr/ADR-009-money-flows-and-valuation.md) to match 4.1
+- [ ] 4.3 Import the electric cars into the database, and add a car as a device of the household; the
+  baseline without cars stays, so that `mise run reference` still matches
+- [ ] 4.4 `tools/optimum.py`: batteries end the day as full as they started, cars are charged in time,
+  and the cable has a limit
+- [ ] 4.5 Pick the size of the overload charge and the cable limits to compare, and update the
+  [results](features/central-optimum.md#results)
+- [ ] 4.6 Add a test project, before the first new agent logic
 
 ### Supporting tasks
 
 Not tied to a step; do them when convenient.
 
 - [ ] CI runs the build, the simulation and the reference comparison (today it only checks docs)
-- [ ] Verify the battery assumptions (round-trip efficiency, "kW" capacities as kWh) against the
-  dataset paper or data sheets
 - [ ] **Before publishing the code:** choose a project licence (there is none yet), and settle the
   ActressMAS licence (its `LICENSE` file is Apache 2.0, its source headers say GNU GPL): ask the
   author, or note the discrepancy in the thesis. Also check OMIE's terms for the price files in
-  `data/source/`
+  `data/source/`, and whether the GitHub repository is already public
 
 ## Notes for later steps
 
 What is already known, as input for when the step starts.
 
-### Step 4: Options
+### Step 5: Selfish agents
 
-- Decide first: [looking ahead](#looking-ahead).
-- Design question: a few discrete options per household per tick, or continuous amounts? A few
-  levels keep the protocol and the logs readable.
-- Add a test project together with the option model.
-
-### Step 5: VPP agent and protocol
-
-- Decide first: [VPP protocol](#vpp-protocol), and the [naming questions](../CONTEXT.md#flagged-ambiguities).
+- Decide first: the [message protocol](#vpp-protocol).
+- Models to follow: the charging games in [related work](research/related-work.md). Theory there says
+  selfish agents can get close to the ideal in large groups; if ours do too, messages, failures and
+  lying become the more interesting questions.
+- Every home plans its own day, sees how full the cable gets, and plans again. If nobody changes
+  their plan any more, that is a Nash equilibrium.
+- If all homes change at once they may keep jumping between the same hours. Letting them take turns
+  is the usual cure; comparing both is interesting in itself.
 - Load the time series before the run instead of reading SQLite inside turns.
-- Add the detailed event log here (messages and decisions per tick): this is when there are
-  decisions to log.
+- Record messages, rounds and decisions per run; the dashboard needs them too.
 
-### Step 6: Grid operator
+### Step 6: Auction
 
-- Standard form: one transformer limit, and the grid operator always wins.
-- The limit still has to be chosen. Baseline community import peaks at about 373 kW, around 22:30. The
-  central optimum goes far above that, and respecting a limit costs part of the gain
-  ([what each limit costs](features/central-optimum.md#results)). Add the limit to `tools/optimum.py`.
+- Start with the simplest form: one sealed bid per home and hour, and one price per hour for everyone
+  who wins.
+- Known difficulty: a home needs several hours that fit together, so winning only some of them can be
+  useless.
+- ActressMAS ships examples of English and Vickrey auctions and of the Clarke tax
+  ([patterns](actressmas/03-patterns-and-examples.md)).
 
-### Step 7: Revenue sharing and full comparison
+### Step 7: Price negotiation
 
-- Standard form: equal sharing, and sharing proportional to the flexibility delivered.
+- The coordinator raises the price in hours where the cable is too full and lowers it where there is
+  room.
+- The size of the price steps decides whether it settles quickly, slowly or never.
 
-### Step 8: Literature deep dives
+### Step 9: Literature and final questions
 
-- Topics: VPP coordination, market vs grid conflicts, fair revenue sharing, robustness, learning
-  agents; they match the [candidate focuses](#research-question-focus).
-- Notes go in [research/](research/README.md). Starting points: the references in
-  [thesis-direction.md](thesis-direction.md#references).
+- Topics: congestion games and the price of anarchy, auctions for shared capacity, price-based
+  coordination, decentralised charging of electric cars, honesty and robustness.
+- Notes go in [research/](research/README.md). Starting points:
+  [related work](research/related-work.md) and [references](thesis-direction.md#references).
+- Main check: what is new in comparing these approaches on messages, failures and lying?
+
+### Step 10: Stress tests
+
+- Larger communities are made by copying homes, with the cable limit growing in proportion.
+- Failures are simulated inside the one process: an agent stops answering, or a message is dropped.
 
 ## Open decisions
 
@@ -105,76 +121,53 @@ is small, and remove it here. Open naming questions are in the
 
 | Decision | Needed before |
 |---|---|
-| [Looking ahead](#looking-ahead) | Step 4 |
-| [VPP protocol](#vpp-protocol) | Step 5 |
-| [Research question focus](#research-question-focus) | Step 10 (decided in step 9, after the literature) |
-
-### Looking ahead
-
-Options describe only the next tick, but a battery earns money by waiting for a better price.
-
-- **Options:** A. the VPP plans the whole day from the known day-ahead prices and uses options to
-  adjust per tick; B. each option carries a value for the energy left in the battery, derived from
-  future prices; C. no look-ahead, only simple rules.
-- **Recommendation:** A, because day-ahead prices really are known in advance. Load and PV still need
-  a forecast; start with a perfect one and add errors later.
+| [Message protocol](#vpp-protocol) | Step 5 |
+| [Live or replay](#live-or-replay) | Step 11 |
 
 ### VPP protocol
 
-How households and the VPP exchange options and decisions within one tick
-([the planned protocol](thesis-direction.md#53-per-tick-protocol-options-then-decision)). Today a
-tick is one turn, and messages are strings parsed with `Utils.TryParseTickValues`.
+How homes and the coordinator exchange bids, prices and plans. Today a tick is one turn, and messages
+are strings parsed with `Utils.TryParseTickValues`.
 
-- **Rounds per tick:** a fixed maximum, or until no agent changes its choice. Recommendation: a
-  fixed maximum, so every run ends.
+- **Rounds:** a fixed maximum, or until no agent changes its plan. Recommendation: stop when nobody
+  changes, with a fixed maximum, so every run ends.
 - **Message format:** strings as today, or typed immutable `record` payloads via `ContentObj` (shared
   by reference, local only). Recommendation: records for the new protocol, existing messages
   migrated when convenient, and `MasLog` extended to log them.
 
-### Research question focus
+### Live or replay
 
-Which question gets the most depth. The current questions are in
-[thesis-direction.md](thesis-direction.md#3-research-questions).
-
-| Focus | Question |
-|---|---|
-| A. Market vs grid, with agents | How much market value must a VPP give up to keep the transformer within its limit, and how much of that loss can agent-based coordination avoid? |
-| B. Price of decentralisation | How close can households that share little information get to the central optimum, and at what cost in messages? |
-| C. Fairness and honesty | Which revenue-sharing rule keeps every household better off inside the VPP, and does misreporting pay? |
-| D. Robustness | How well does each mechanism hold up when forecasts are wrong, households opt out or messages are lost? |
-| E. Learning agents | When does a learning or LLM-based strategy beat simple rules, and is the gain worth the lost transparency? |
-
-**First recommendation**, to be reviewed after the literature deep dives: A, with B as its method: measure central and decentralised coordination against
-the same transformer limit. Fairness is reported for every run, and D supplies the sensitivity checks.
+- **Options:** A. a web server connected to the running simulation; B. a static page that replays a
+  recorded run.
+- **Trade-off:** A shows more web technology and allows interaction, such as stopping an agent during
+  the run. B is simpler, always works in a presentation, and can't influence experiments.
+- **Recommendation:** B first, then A on top of the same recorded events.
 
 ## Ideas and extensions
 
-Candidates for step 10, not planned yet. The owner decides which ones move to the roadmap; anyone working here may add ideas.
+Not planned. The owner decides which ones move to the roadmap; anyone working here may add ideas.
 
 | Idea | What it adds |
 |---|---|
-| EVs (two per household in the dataset) | Much more flexibility, and real evening congestion |
-| Sweep the transformer limit instead of fixing one value | A curve of market value against grid safety, not a single result |
-| Internal bidding (PowerMatcher-style) | A market-like alternative to central dispatch |
-| Decentralised coordination | Coordination without a central decision maker |
-| More market-vs-grid schemes | Alternatives to "the grid operator always wins" |
-| Shapley value as a sharing rule | A well-founded fairness reference |
-| Households that misreport their options | Tests how robust each mechanism is to strategic behaviour |
-| Forecast errors, opt-outs and lost messages | Tests how robust each mechanism is to a less ideal world |
-| Grid fee per imported kWh | Makes trading through the grid as expensive as it really is, so gains aren't overstated |
-| Battery wear cost | Stops strategies from cycling batteries for tiny gains |
-| Vary the community (share of batteries and PV, number of households) | Shows whether results hold beyond this one community |
-| Multi-day data | Firmer conclusions; needed for learning strategies |
-| [AI strategy or LLM interface](thesis-direction.md#6-where-ai-fits-optional) | Compares AI with classical strategies under the same scenarios |
-| [Replay demo](thesis-direction.md#9-visual-demo-optional) | Makes the coordination visible; uses the event log of step 5 |
+| Learning agents that improve their bids day after day | A link to learning in games; needs several days of data |
+| [AI or LLM agents](thesis-direction.md#6-where-ai-fits-optional) | Compares AI with classical strategies under the same rules |
+| Homes trade directly with each other | Coordination without any coordinator |
+| Groups of homes that cooperate (coalitions, Shapley value) | Another course topic: how to share a joint gain fairly |
+| Mixed streets: some homes selfish, some cooperative | Shows how many cooperative homes are needed |
+| Agents distributed over several processes | Real distribution instead of simulated; needs a replacement for the ActressMAS containers |
+| A second electric car per home; cars that deliver energy back | Even more competition for the cable, and more flexibility |
+| Vary the community (share of batteries and PV) | Shows whether results hold beyond this one community |
+| Several days of data | Firmer conclusions; needed for learning |
+| [Options per device](research/energy-agents-and-eom.md) (Energy Option Model) | A general way to describe devices, useful once there are more kinds |
+| Grid fees, inverter losses, battery wear | More realistic euros; a rough check with placeholder values cut the possible gain on the median day from €91 to about €20 |
 
 ## Known limitations and technical debt
 
 | Item | Why it matters | Planned fix |
 |---|---|---|
 | Blocking SQLite reads inside agent turns | Slows large runs; holds the turn barrier | Step 5 |
-| One day of data; day 2 repeats day 1 | Limits conclusions and learning strategies | A multi-day source (e.g. Ausgrid) when needed; see [research/datasets.md](research/datasets.md) |
+| One day of data; day 2 repeats day 1 | Limits conclusions and learning strategies | Not planned; see [research/datasets.md](research/datasets.md) for candidates |
 | No test project | Only end-to-end checks (energy balance, reference model) | Step 4 |
-| Battery efficiency treated as round-trip; "kW" capacities read as kWh | Assumptions about the dataset | [Supporting task](#supporting-tasks) |
-| Batteries end the day emptier than they start | Distorts bills and comparisons | Priced in the results ([ADR-009](adr/ADR-009-money-flows-and-valuation.md)) |
+| Battery efficiency treated as round-trip; "kW" capacities read as kWh | The dataset paper doesn't say what its efficiency means | Stated as an assumption in the thesis |
+| Batteries end the day emptier than they start | Contradicts the dataset, where they end as full as they start | Step 4 for the ideal and all new approaches; the baseline keeps its rules, and its missing energy is priced |
 | Parallel mode unused | Sequential only | Not planned; see ActressMAS notes in [actressmas/04-pitfalls.md](actressmas/04-pitfalls.md) |

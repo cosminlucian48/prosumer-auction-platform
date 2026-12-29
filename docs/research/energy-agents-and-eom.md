@@ -7,7 +7,8 @@ repository [`enflexit/energyagents`](https://github.com/enflexit/energyagents) (
 end.
 
 **Bottom line:** we don't adopt the software. It's a large Java/JADE toolchain, and the EOM core is
-closed source. We do adopt its **ideas**:
+closed source. Its **ideas** are useful background; the option model itself is on the
+[ideas list](../backlog.md#ideas-and-extensions), not on the roadmap:
 
 1. a small option model per component ("EOM-lite");
 2. an **options → decision** coordination protocol per tick;

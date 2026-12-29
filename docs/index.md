@@ -7,7 +7,7 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 
 | Page | Content |
 |---|---|
-| [thesis-direction.md](thesis-direction.md) | Where the project is going: a multi-agent VPP of households; research questions, design, experiments, data, demo concept |
+| [thesis-direction.md](thesis-direction.md) | Where the project is going: agents that share one cable; approaches, research questions, design, experiments, dashboard |
 | [backlog.md](backlog.md) | Roadmap and tasks with their status, open decisions, ideas, known limitations |
 
 ## How it works now
@@ -35,16 +35,18 @@ repo: [AGENTS.md](../AGENTS.md). Terms: [glossary](../CONTEXT.md).
 | [ADR-004](adr/ADR-004-settings-homes.md) | appsettings.json = model, fnox = environment, Compose = container values |
 | [ADR-005](adr/ADR-005-simplified-core.md) | Simplified, turn-based core with separate component agents |
 | [ADR-006](adr/ADR-006-gecad-dataset-and-database.md) | GECAD v1.5 dataset, SQLite built from the unchanged source |
-| [ADR-007](adr/ADR-007-thesis-direction-vpp.md) | Thesis direction: a multi-agent VPP of households |
+| [ADR-007](adr/ADR-007-thesis-direction-vpp.md) | Thesis direction: a multi-agent VPP of households (superseded by ADR-010) |
 | [ADR-008](adr/ADR-008-mlflow-for-results.md) | Record every run in a run folder and in MLflow |
 | [ADR-009](adr/ADR-009-money-flows-and-valuation.md) | The VPP is the households' energy supplier, and leftover battery energy has a price |
+| [ADR-010](adr/ADR-010-direction-agents-sharing-a-cable.md) | Thesis direction: agents that share one cable |
 
 ## Background research
 
 | Page | Content |
 |---|---|
 | [research/README.md](research/README.md) | Index of research notes |
-| [research/energy-agents-and-eom.md](research/energy-agents-and-eom.md) | Energy Agents and the Energy Option Model: the ideas behind the planned option model |
+| [research/energy-agents-and-eom.md](research/energy-agents-and-eom.md) | Energy Agents and the Energy Option Model: background on describing what devices can do |
+| [research/related-work.md](research/related-work.md) | Similar papers and open-source projects, and what we can use from them |
 | [research/datasets.md](research/datasets.md) | Dataset provenance, problems found, candidate datasets |
 
 ## ActressMAS framework reference

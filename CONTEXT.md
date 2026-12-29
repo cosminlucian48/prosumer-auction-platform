@@ -54,7 +54,7 @@ _Avoid_: buy (for energy amounts), consumption.
 _Avoid_: sell (for energy amounts), feed (for amounts).
 
 **Tariff**: A household's retail prices per period: a buy price for imports and a feed-in price for exports.
-_Avoid_: market price (that is the planned wholesale price).
+_Avoid_: market price (that is the wholesale price).
 
 **Feed-in price**: The price a household is paid per kWh exported.
 _Avoid_: sell price (except as the database column name), feed-in factor.
@@ -73,7 +73,7 @@ _Avoid_: central optimisation (that is a mechanism the VPP can use), benchmark.
 **Mechanism**: How households are coordinated in a run; today only the baseline.
 _Avoid_: strategy, policy (for the whole run).
 
-**Market price**: The wholesale day-ahead price (OMIE, Portugal) at which the VPP trades the community's net energy. A household's tariff is not a market price.
+**Market price**: The wholesale day-ahead price (OMIE, Portugal) for each hour of the day. A household's tariff is not a market price.
 
 **Price day**: The calendar day a run takes its market prices from, named after its price spread: small, median or large.
 
@@ -85,36 +85,35 @@ _Avoid_: strategy, policy (for the whole run).
 
 ## Coordination *(planned)*
 
-**VPP (virtual power plant)** *(planned)*: An agent that bundles many households' flexibility and acts towards markets and the grid operator as one larger plant.
+**Approach**: Everyday word for a mechanism that coordinates homes: selfish, auction or price negotiation.
 
-**Aggregator** *(planned)*: The organisation role that operates a VPP; see "Flagged ambiguities".
+**Coordinator** *(planned)*: The agent that runs the auction or announces the prices; it sees bids and plans, never a home's private data.
+_Avoid_: aggregator, grid operator.
 
-**Grid operator** *(planned)*: The agent representing the distribution grid operator, which watches the transformer limit and requests flexibility.
-_Avoid_: DSO in prose (fine in references), grid (see "Flagged ambiguities").
+**VPP (virtual power plant)**: Many small devices that act together like one larger plant; here the role the coordinator plays.
+_Avoid_: using it as an agent name.
 
-**Option** *(planned)*: One thing a component or household could do in the next tick, with its energy effect and cost.
-_Avoid_: action, choice.
+**Cable limit** *(planned)*: The maximum power the community's shared cable may carry.
+_Avoid_: transformer limit, grid capacity.
 
-**Flexibility** *(planned)*: A household's ability to change its import or export on request, by using its battery, PV curtailment or shiftable load.
+**Overload** *(planned)*: A moment in which the community's net power exceeds the cable limit.
+_Avoid_: congestion (fine in "congestion game").
 
-**Congestion** *(planned)*: A situation in which the aggregated load or feed-in exceeds the transformer limit.
+**Plan** *(planned)*: What a home's battery will do in every tick of the day.
+_Avoid_: schedule, option.
 
-**Transformer limit** *(planned)*: The maximum power the street's transformer may carry.
-_Avoid_: grid capacity, feeder limit.
+**Bid** *(planned)*: What a home offers to pay for space on the cable.
 
-**Redispatch**: The German grid operators' process of changing planned generation or load to relieve congestion; "Redispatch 3.0" is the discussed extension to assets below 100 kW via aggregators.
+**Round** *(planned)*: One exchange between homes and coordinator: prices or bids out, answers back. A round takes one or more turns.
+
+**Nash equilibrium**: A situation in which no home can do better by changing only its own plan.
+
+**Price of anarchy**: How much worse the total result is when everyone is selfish, compared with the ideal.
 
 ## Flagged ambiguities
 
 Open questions for the project owner.
 
-- **"Grid" vs "grid operator".** Today `GridAgent` (agent name `grid`) only supplies energy and
-  bills households. The planned grid operator also watches congestion. Rename `GridAgent`, or keep
-  "grid" for supply/billing and add a separate grid-operator agent?
-- **"VPP" vs "aggregator".** Same agent, or VPP = the technical bundle and aggregator = the
-  business role? Proposed: VPP for the agent, aggregator only for the real-world role.
-- **"Option" vs "bid" / "offer".** When options are sent to a market they become bids. Keep
-  "option" inside households and "bid" only for market messages?
 - **`ProsumerAgent` naming.** The code says prosumer for every household. Rename to
   `HouseholdAgent` (and agent names `household<N>`) at some point, or keep the code names?
 - **Source "kW" capacities.** The dataset labels battery and EV capacities "kW"; they are treated as

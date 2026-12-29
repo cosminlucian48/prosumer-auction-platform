@@ -8,7 +8,8 @@ This is a solo project: I approve all decisions, and skip the request template.
   state the trade-offs and leave the choice to me.
 
 Master's dissertation: a multi-agent simulation of households (load, PV, battery) on the
-**ActressMAS** .NET framework, heading towards a multi-agent VPP ([docs/thesis-direction.md](docs/thesis-direction.md)).
+**ActressMAS** .NET framework, comparing how self-interested agents share one cable
+([docs/thesis-direction.md](docs/thesis-direction.md)).
 Docs start at [docs/index.md](docs/index.md); terms are in [CONTEXT.md](CONTEXT.md).
 
 ## Commands

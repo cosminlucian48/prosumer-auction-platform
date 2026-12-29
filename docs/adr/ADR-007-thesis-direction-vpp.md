@@ -1,6 +1,6 @@
 # ADR-007: Thesis direction: a multi-agent VPP of households
 
-Status: Accepted
+Status: Superseded by [ADR-010](ADR-010-direction-agents-sharing-a-cable.md)
 Date: 2026-12-17
 Author: Claude (drafted)
 Deciders: project owner
